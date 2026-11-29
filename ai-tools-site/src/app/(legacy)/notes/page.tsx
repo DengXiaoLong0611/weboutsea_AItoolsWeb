@@ -4,7 +4,7 @@ import { isLibraryAdmin } from "@/lib/private-library";
 import { supabaseServer } from "@/lib/supabase/server";
 import { publishNote } from "./actions";
 
-export const metadata = { title: "动态 · AI 工具站" };
+export const metadata = { title: "动态 · CurioForge" };
 type Props = { searchParams: Promise<{ error?: string }> };
 
 async function NotesFeed({ searchParams }: Props) {
@@ -15,7 +15,7 @@ async function NotesFeed({ searchParams }: Props) {
     .order("created_at", { ascending: false }).order("id", { ascending: false }).limit(50);
   const { error } = await searchParams;
   return <main className="mx-auto min-h-screen max-w-2xl space-y-6 px-5 py-12">
-    <Link href="/" className="text-sm text-sky-300">← 返回工具站</Link>
+    <Link href="/" className="text-sm text-sky-300">← 返回 CurioForge</Link>
     <h1 className="text-3xl font-semibold">动态</h1>
     {owner && <form action={publishNote} className="space-y-4 rounded-2xl border border-slate-700 bg-slate-900 p-5">
       <label className="block">写一条动态<textarea className="mt-2 block w-full rounded-lg border border-slate-600 bg-slate-950 p-3" name="body" rows={4} maxLength={2000} required /></label>

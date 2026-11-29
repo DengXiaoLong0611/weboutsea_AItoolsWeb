@@ -16,7 +16,7 @@ const target = computed(() => {
   return pageMap[current] ?? '/zh/'
 })
 const aiToolsHref = computed(() => lang.value === 'zh-CN' ? '/zh' : '/en')
-const aiToolsLabel = computed(() => lang.value === 'zh-CN' ? 'AI 工具站' : 'AI tools')
+const aiToolsLabel = computed(() => 'CurioForge')
 const label = computed(() => lang.value === 'zh-CN' ? 'Read this page in English' : '阅读本页中文版')
 </script>
 <template>
