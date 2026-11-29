@@ -5,12 +5,12 @@ import { chooseLocale, localeCookie } from "@/lib/i18n";
 import { supabaseFetch } from '@/lib/supabase/transport';
 export async function proxy(request: NextRequest) {
   if (request.nextUrl.pathname === "/") {
-    const locale = chooseLocale(request.cookies.get(localeCookie)?.value, request.headers.get("accept-language"));
+    const locale = chooseLocale(request.cookies.get(localeCookie)?.value);
     const destination = request.nextUrl.clone();
     destination.pathname = `/${locale}`;
     const redirect = NextResponse.redirect(destination);
     redirect.headers.set("Cache-Control", "private, no-store");
-    redirect.headers.set("Vary", "Accept-Language, Cookie");
+    redirect.headers.set("Vary", "Cookie");
     return redirect;
   }
   let response = NextResponse.next({ request });

@@ -177,7 +177,7 @@ export default function AIChat({ locale, configured }: { locale: Locale; configu
 
   return <div className="chat-app">
     <aside className="chat-sidebar">
-      <Link className="chat-brand" href={`/${locale}?mode=minimal`}><span className="chat-brand-mark">a</span><span>AI Global Toolkit<small>{t("A little help. A lot of possibilities.", "一点帮助，更多可能。")}</small></span></Link>
+      <Link className="chat-brand" href={`/${locale}?mode=minimal`}><span className="chat-brand-mark">c</span><span>CurioForge<small>{t("A little help. A lot of possibilities.", "一点帮助，更多可能。")}</small></span></Link>
       <button className="chat-new" onClick={newChat}><span aria-hidden="true">＋</span>{t("New chat", "新建对话")}</button>
       <div className="chat-side-label">{t("YOUR WORKSPACE", "你的工作空间")}</div>
       <div className="chat-active"><span aria-hidden="true">◉</span> {t("AI Chat", "AI 聊天")} <span className="chat-beta">BETA</span></div>

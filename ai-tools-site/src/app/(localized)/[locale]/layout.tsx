@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   if (!isLocale(locale)) notFound();
   return {
     metadataBase: new URL(validSiteUrl(process.env.NEXT_PUBLIC_SITE_URL) ?? "http://localhost:3000"),
-    title: "AI Global Toolkit",
+    title: "CurioForge",
     description: locale === "en"
       ? "Discover AI tools, explore photo tools and illustration references, and find services for global growth."
       : "发现 AI 工具，体验照片排版、浏览手绘参考案例，了解出海增长服务。",

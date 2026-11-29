@@ -51,13 +51,13 @@ export type LocaleContent = {
 
 export const siteConfig = {
   contactEmail: "382592406@qq.com",
-  copyright: "AI Global Toolkit",
+  copyright: "CurioForge",
   copyrightYear: "2026",
 };
 
 export const contentByLocale: Record<Locale, LocaleContent> = {
   en: {
-    brand: "AI Global Toolkit",
+    brand: "CurioForge",
     nav: { tools: "Tools", cases: "Cases", offers: "Offers", contact: "Contact" },
     headline: "Build once, launch globally, iterate with AI every week.",
     subheading:

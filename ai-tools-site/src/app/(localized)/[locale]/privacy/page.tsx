@@ -6,7 +6,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   return {
-    title: locale === 'zh' ? '隐私政策 · Beside & Bloom' : 'Privacy Policy · Beside & Bloom',
+    title: locale === 'zh' ? '隐私政策 · Paws & People' : 'Privacy Policy · Paws & People',
   };
 }
 
@@ -19,8 +19,8 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
     <p>{zh ? '最近更新：2026年11月24日' : 'Last updated: November 24, 2026'}</p>
     <h2>{zh ? '我们处理的信息' : 'Information we process'}</h2>
     <p>{zh
-      ? 'Beside & Bloom 在你主动上传人物与宠物照片、生成合照、发起支付或发送删除请求时处理相关数据。我们可能保存访客标识、场景选择、生成状态、生成结果、支付状态及相关安全日志。'
-      : 'Beside & Bloom processes data when you upload a person or pet photo, create portraits, initiate payment, or request deletion. We may retain a visitor identifier, selected scenes, generation status, generated results, payment status and necessary security logs.'}</p>
+      ? 'Paws & People 在你主动上传人物与宠物照片、生成合照、发起支付或发送删除请求时处理相关数据。我们可能保存访客标识、场景选择、生成状态、生成结果、支付状态及相关安全日志。'
+      : 'Paws & People processes data when you upload a person or pet photo, create portraits, initiate payment, or request deletion. We may retain a visitor identifier, selected scenes, generation status, generated results, payment status and necessary security logs.'}</p>
     <h2>{zh ? '照片如何使用' : 'How photos are used'}</h2>
     <p>{zh
       ? '你上传的照片会发送给配置的第三方 AI 图像服务，仅用于生成你请求的合照。草稿照片在处理完成后应从业务存储中删除；预览和已购买的生成结果按下述保留期保存。除非法律要求或另行获得明确许可，我们不会公开、出售或用于其他客户的广告素材。'

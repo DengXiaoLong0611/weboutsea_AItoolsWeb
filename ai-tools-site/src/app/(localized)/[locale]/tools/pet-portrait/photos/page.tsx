@@ -6,7 +6,7 @@ import { isLocale } from '@/lib/i18n';
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-  return { title: locale === 'zh' ? '上传合照照片 · Beside & Bloom' : 'Upload portrait photos · Beside & Bloom' };
+  return { title: locale === 'zh' ? '上传宠物与主人照片 · Paws & People' : 'Upload Photos of You & Your Pet · Paws & People' };
 }
 
 export default async function PhotosPage({ params }: { params: Promise<{ locale: string }> }) {

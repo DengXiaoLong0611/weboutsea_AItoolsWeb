@@ -605,7 +605,7 @@ export default function PetPortrait({ locale, mode = 'main' }: { locale: 'en' | 
         <label>{t.product} <select value={product} onChange={event => setProduct(Number(event.target.value))}>
           {physicalProducts.map((item, index) => <option value={index} key={item}>{item}</option>)}
         </select></label>
-        <a href={`mailto:${gallery.printEmail}?subject=${encodeURIComponent('Beside & Bloom · ' + physicalProducts[product])}`}>{t.inquire}</a>
+        <a href={`mailto:${gallery.printEmail}?subject=${encodeURIComponent('Paws & People · ' + physicalProducts[product])}`}>{t.inquire}</a>
       </div>}
     </section>
     <dialog ref={dialog} className={modal?.print ? 'portrait-dialog portrait-print' : 'portrait-dialog'} onClose={() => setModal(undefined)} onClick={event => { if (event.target === event.currentTarget) dialog.current?.close(); }}>

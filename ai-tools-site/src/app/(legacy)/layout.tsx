@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "AI Global Toolkit",
+  title: "CurioForge",
   description:
     "Launch-ready AI tools showcase for global growth, case studies, and consultation leads.",
 };
