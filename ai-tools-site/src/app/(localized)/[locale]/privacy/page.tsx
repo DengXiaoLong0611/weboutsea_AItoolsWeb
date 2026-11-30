@@ -27,8 +27,8 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
       : 'Uploaded photos are sent to our configured third-party AI image provider solely to create the portraits you request. Draft photos should be removed from business storage after processing. Previews and purchased results are retained according to the retention policy below. We do not publish or sell your photos or use them for other customers’ advertising unless legally required or separately authorized.'}</p>
     <h2>{zh ? '第三方服务' : 'Third-party services'}</h2>
     <p>{zh
-      ? '我们使用 Supabase 保存受控数据和私有图片，使用百炼或 DashScope 提供图像生成，使用 Stripe 处理支付。第三方各自依据其政策处理和保护数据。'
-      : 'We use Supabase for controlled records and private image storage, DashScope/Bailian for image generation, and Stripe for payment processing. Each provider processes and protects data according to its own terms and policies.'}</p>
+      ? '我们使用 Supabase 保存受控数据和私有图片，使用百炼或 DashScope 提供图像生成，使用 Creem 处理支付。第三方各自依据其政策处理和保护数据。'
+      : 'We use Supabase for controlled records and private image storage, DashScope/Bailian for image generation, and Creem for payment processing. Each provider processes and protects data according to its own terms and policies.'}</p>
     <h2>{zh ? '保留与删除' : 'Retention and deletion'}</h2>
     <p>{zh
       ? '访客草稿默认保留期为 30 天，完成的预览和高清图也不应在未通知用户的情况下无限保存。你可以在画廊使用删除功能，删除私有预览、高清图、草稿、任务记录及访客数据。已支付记录可能根据税务、退款和欺诈调查要求保留必要的最少字段。'

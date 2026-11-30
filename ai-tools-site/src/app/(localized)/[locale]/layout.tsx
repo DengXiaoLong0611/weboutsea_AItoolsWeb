@@ -17,10 +17,10 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   if (!isLocale(locale)) notFound();
   return {
     metadataBase: new URL(validSiteUrl(process.env.NEXT_PUBLIC_SITE_URL) ?? "http://localhost:3000"),
-    title: "CurioForge",
+    title: "Pet With People",
     description: locale === "en"
-      ? "Discover AI tools, explore photo tools and illustration references, and find services for global growth."
-      : "发现 AI 工具，体验照片排版、浏览手绘参考案例，了解出海增长服务。",
+      ? "Create portraits of you and your pet, hand-drawn illustrations and digital photo keepsakes."
+      : "制作人宠融合肖像、宠物手绘与数字相框相册。",
     alternates: {
       canonical: `/${locale}`,
       languages: { en: "/en", "zh-CN": "/zh", "x-default": "/en" },

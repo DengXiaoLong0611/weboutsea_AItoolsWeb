@@ -1,11 +1,19 @@
-import ToolDirectory from "@/components/tool-directory";
-import { contentByLocale, type Locale } from "@/data/site-content";
-import { supabaseServer } from "@/lib/supabase/server";
-import { accountInitial } from "@/lib/account-avatar";
+import Image from 'next/image';
+import Link from 'next/link';
+import { isScene, sceneName } from '@/lib/pet-portrait/catalog';
+type Locale = 'en' | 'zh';
+import './pet-home.css';
 
-export default async function Home({ locale, query }: { locale: Locale; query: string }) {
-  const supabase = await supabaseServer();
-  const auth = await supabase?.auth.getUser().catch(() => null);
-  const user = auth?.data.user;
-  return <ToolDirectory locale={locale} copy={contentByLocale[locale]} query={query} initial={user ? accountInitial(user.email) : undefined} />;
+export default function Home({ locale }: { locale: Locale; query: string }) {
+  const zh = locale === 'zh';
+  const studio = `/${locale}/tools/pet-portrait`;
+  const picks = ['studio', 'home', 'coast', 'lavender-path', 'hands-under-chin', 'autumn-bench', 'cafe-table', 'winter-window', 'rose-shoulder', 'picnic-partners', 'monochrome-bond', 'pet-ivory', 'knitted-evening', 'sunroom-siesta', 'photo-booth-duo', 'pet-meadow', 'balcony-coffee', 'botanical-arch', 'pet-rose', 'rainy-reading', 'seaside-boardwalk', 'pillow-party', 'pet-charcoal', 'new-year-duo'].filter(isScene);
+  return <main className="pet-home">
+    <header className="pet-header"><Link className="pet-wordmark" href={`/${locale}`}>pet with people<span>PORTRAITS & LITTLE KEEPSAKES</span></Link><nav aria-label={zh ? '主导航' : 'Main navigation'}><Link href={studio + '/looks'}>Looks</Link><a href="#how-it-works">How it works</a><a href="#keepsakes">{zh ? '手绘与相册' : 'Keepsakes'}</a><Link href="/auth/login">{zh ? '登录' : 'Log in'}</Link><Link href={locale === 'zh' ? '/en' : '/zh'}>{zh ? 'EN' : '中文'}</Link><Link className="pet-cta" href={studio + '/looks'}>Create ↗</Link></nav></header>
+    <section className="pet-hero"><div><p className="pet-eyebrow">{zh ? '你的照片 · 你们的故事' : 'YOUR PHOTOS. YOUR VERY OWN LITTLE WORLD.'}</p><h1>{zh ? <>把你和它，<br/><em>留在同一幅画面。</em></> : <>You, your pet.<br/><em>Beautifully together.</em></>}</h1><p>{zh ? '不必有一张合照。上传各自的照片，让平凡的陪伴变成值得珍藏的肖像。' : 'Separate photos. One shared portrait. Turn the faces you love into something worth keeping.'}</p><Link className="pet-cta" href={studio + '/looks'}>{zh ? '挑选我的风格' : 'Find my look'} ↗</Link><small>{zh ? '首次三张水印预览免费 · 无需账号或银行卡' : 'First 3 watermarked previews free · No account or card'}</small></div><figure><Image src="/tools/pet-portrait/guide-result.webp" alt={zh ? '人宠融合肖像效果示例' : 'Example AI portrait of a person and their pet'} width={1200} height={1200} preload sizes="(max-width: 760px) 92vw, 48vw"/><figcaption>{zh ? 'AI 风格示例，成片使用你自己的照片制作' : 'AI studio sample. Yours is made from your own photos.'}</figcaption></figure></section>
+    <section className="pet-section"><div className="pet-section-heading"><div><p className="pet-eyebrow">115 LOOKS. ONE SPECIAL BOND.</p><h2>{zh ? '找到属于你们的那一幕' : 'A look for every kind of love.'}</h2></div><Link href={studio + '/looks'}>{zh ? '浏览全部 115 种风格' : 'Explore all 115 looks'} ↗</Link></div><div className="pet-look-grid">{picks.map((id) => <Link key={id} href={studio + '/photos?look=' + id}><div><Image src={'/tools/pet-portrait/scenes/' + id + '.webp'} alt={sceneName(id, locale)} width={600} height={800} sizes="(max-width: 600px) 45vw, (max-width: 1000px) 30vw, 23vw"/></div><span>{sceneName(id, locale)} <b>↗</b></span></Link>)}</div></section>
+    <section className="pet-how pet-section" id="how-it-works"><p className="pet-eyebrow">FROM CAMERA ROLL TO KEEPSAKE</p><h2>How it works</h2><div>{(zh ? [['选一个喜欢的风格','影棚、居家、户外与趣味生活，115 种风格随心选。'],['上传你和它的照片','每位主角一张清晰照片，不需要原本就在同一张图里。'],['预览，喜欢再购买','查看三张水印预览，购买喜欢的成片，下载无水印照片。']] : [['Choose your look','Explore 115 studio, cozy, outdoor and playful looks.'],['Add your favorite faces','One clear photo per person or pet. No photo together needed.'],['Preview. Love it. Keep it.','See three watermarked previews, then buy the portraits you love.']]).map(([title,body],i) => <article key={title}><span>0{i+1}</span><h3>{title}</h3><p>{body}</p></article>)}</div><Link className="pet-cta" href={studio + '/looks'}>{zh ? '开始制作' : 'Create my portraits'} ↗</Link></section>
+    <section className="pet-section" id="keepsakes"><p className="pet-eyebrow">A LITTLE MORE TO KEEP</p><h2>{zh ? '一张照片，更多珍藏方式' : 'Keep the moment going.'}</h2><p>{zh ? '从合照继续创作，或直接上传一张自己的宠物照片。' : 'Start with your portrait, or bring a favorite photo of your own.'}</p><div className="pet-services"><Link href={`/${locale}/tools/hand-drawn-photo/`}><Image src="/tools/pet-photo/example/cleaned/01.webp" alt="" width={600} height={600}/><h3>{zh ? '宠物 AI 手绘' : 'Hand-drawn memories'} ↗</h3><p>{zh ? '将合照或宠物单照变成温暖的手绘作品。' : 'Turn a portrait or pet photo into a warm illustration.'}</p></Link><Link href={`/${locale}/tools/pet-photo/`}><Image src="/tools/pet-photo/assets/demo/preview.webp" alt="" width={600} height={600}/><h3>{zh ? '相框与数字相册' : 'Frames & digital keepsakes'} ↗</h3><p>{zh ? '制作相框排版，下载图片，或保存为 PDF。' : 'Style a photo frame, download an image or save a PDF.'}</p></Link></div></section>
+    <footer className="pet-footer"><strong>Pet With People</strong><p>{zh ? '为每一份陪伴，留一个位置。' : 'A place for every kind of companion.'}</p><Link href={`/${locale}/tools`}>{zh ? '其他 AI 工具' : 'More AI tools'}</Link><Link href={`/${locale}/privacy`}>{zh ? '隐私政策' : 'Privacy'}</Link></footer>
+  </main>;
 }

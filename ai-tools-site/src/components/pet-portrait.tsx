@@ -8,6 +8,7 @@ import { priceInCents, sceneIds, scenes, sceneName, previewQueue, previewLimit, 
 import { restorePortraitDraft } from '@/lib/pet-portrait/workflow';
 import { portraitUploadLimits, validatePortraitPhoto } from '@/lib/pet-portrait/upload';
 import './pet-portrait.css';
+import PortraitRounds from './portrait-rounds';
 
 const api = '/api/pet-portrait';
 const languages = { en: 'English', zh: '简体中文', es: 'Español', fr: 'Français' };
@@ -75,7 +76,6 @@ export default function PetPortrait({ locale, mode = 'main' }: { locale: 'en' | 
   const [modal, setModal] = useState<{ scene: Scene; print: boolean }>();
   const [printReady, setPrintReady] = useState(false);
   const [dedication, setDedication] = useState('');
-  const [product, setProduct] = useState(0);
   const [personFile, setPersonFile] = useState<File>();
   const [petFile, setPetFile] = useState<File>();
   const [personPreview, setPersonPreview] = useState('');
@@ -121,14 +121,13 @@ export default function PetPortrait({ locale, mode = 'main' }: { locale: 'en' | 
   }).format(amount / 100);
   const amount = priceInCents(selected.length);
   const readyToBundle = gallery?.scenes.length === previewLimit && gallery.paid.length === 0;
-  const physicalProducts = t.products;
   const canPick = (scene: Scene) => !gallery?.paid.includes(scene);
 
   const recoveryRequest = useRef<Promise<unknown> | null>(null);
   useEffect(() => {
     let alive = true;
     const url = new URL(window.location.href);
-    const session = url.searchParams.get('checkout');
+    const session = url.searchParams.get('purchase') === 'credits' ? null : url.searchParams.get('checkout_id');
     async function load() {
       const recovery = new URLSearchParams(url.hash.slice(1)).get('restore');
       if (recovery) {
@@ -150,7 +149,8 @@ export default function PetPortrait({ locale, mode = 'main' }: { locale: 'en' | 
       if (failed) setFailedJobId(failed.id);
       setSelected(value.scenes.filter(scene => !value.paid.includes(scene)).slice(0, 1));
       if (session && value.paid.length) {
-        url.searchParams.delete('checkout');
+        url.searchParams.delete('checkout_id');
+        url.searchParams.delete('purchase');
         window.history.replaceState(null, '', url);
       }
     }).catch(e => { if (alive) setError(e.message); });
@@ -437,7 +437,10 @@ export default function PetPortrait({ locale, mode = 'main' }: { locale: 'en' | 
   return <main className="portrait-tool" lang={language}>
     <header className="portrait-nav">
       <Link href={`/${locale}`}>{t.back}</Link>
-      <span>Beside &amp; Bloom</span>
+      <Link href={`/${locale}`}>Pet With People</Link>
+      <Link href={`/${locale}/tools/pet-portrait/looks`}>Looks</Link>
+      <Link href={`/${locale}#how-it-works`}>How it works</Link>
+      <Link href={`/${locale}/tools/pet-portrait/photos`}>Create</Link>
       <select aria-label="Language" value={language} onChange={event => changeLanguage(event.target.value as PortraitLanguage)}>
         {Object.entries(languages).map(([code, label]) => <option key={code} value={code}>{label}</option>)}
       </select>
@@ -586,7 +589,7 @@ export default function PetPortrait({ locale, mode = 'main' }: { locale: 'en' | 
             </button>
             <strong>{name(scene)}</strong>
             {canPick(scene) ? <label><input type="checkbox" checked={selected.includes(scene)} onChange={() => toggle(scene)} /> {t.keep}</label>
-              : <><span>{t.paid}</span><a href={imageUrl('download', scene)}>{t.download}</a><button type="button" onClick={() => open(scene, true)}>{t.print}</button></>}
+              : <><span>{t.paid}</span><a href={imageUrl('download', scene)}>{t.download}</a><button type="button" onClick={() => open(scene, true)}>{t.print}</button><Link href={`/${locale}/tools/hand-drawn-photo/?portrait=${scene}`}>{language === 'zh' ? '做成手绘' : 'Make an illustration'}</Link><Link href={`/${locale}/tools/pet-photo/?portrait=${scene}`}>{language === 'zh' ? '制作相框 / PDF' : 'Create a frame / PDF'}</Link></>}
           </article>)}
         </div>
         {gallery.scenes.some(canPick) && <div className="portrait-order">
@@ -600,13 +603,9 @@ export default function PetPortrait({ locale, mode = 'main' }: { locale: 'en' | 
         </div>}
       </div>}
     </section>
-    <section className="portrait-keepsakes"><h2>{t.keepsakes}</h2><p>{t.keepsakeBody}</p>
-      {gallery?.printEmail && gallery.paid.length > 0 && <div className="portrait-orders-inquiry">
-        <label>{t.product} <select value={product} onChange={event => setProduct(Number(event.target.value))}>
-          {physicalProducts.map((item, index) => <option value={index} key={item}>{item}</option>)}
-        </select></label>
-        <a href={`mailto:${gallery.printEmail}?subject=${encodeURIComponent('Paws & People · ' + physicalProducts[product])}`}>{t.inquire}</a>
-      </div>}
+    <PortraitRounds locale={locale} ready={!!gallery} complete={(gallery?.scenes.length ?? 0) >= previewLimit} busy={processing || checkoutBusy} />
+    <section className="portrait-keepsakes"><h2>{language === 'zh' ? '把陪伴继续珍藏' : 'Make a little more of the moment'}</h2><p>{language === 'zh' ? '购买的合照可以继续做手绘或相框；也可以直接上传自己的照片，独立使用这些服务。' : 'Use your purchased portrait, or upload your own photo to either service.'}</p>
+      <div className="portrait-order-buttons"><Link className="portrait-button secondary" href={`/${locale}/tools/hand-drawn-photo/`}>{language === 'zh' ? '宠物 AI 手绘' : 'AI hand-drawn artwork'}</Link><Link className="portrait-button secondary" href={`/${locale}/tools/pet-photo/`}>{language === 'zh' ? '相框与相册 / PDF' : 'Frames & albums / PDF'}</Link></div>
     </section>
     <dialog ref={dialog} className={modal?.print ? 'portrait-dialog portrait-print' : 'portrait-dialog'} onClose={() => setModal(undefined)} onClick={event => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
       {modal && <div><header><h2>{name(modal.scene)}</h2><button type="button" onClick={() => dialog.current?.close()}>{t.close}</button></header>

@@ -11,7 +11,7 @@ function setup(fetch, clock = {}) {
     if (!elements.has(id)) elements.set(id, { hidden: false, disabled: false, files: [new Blob(['photo'])], handlers: {}, textContent: '', addEventListener(name, fn) { this.handlers[name] = fn; }, setAttribute() {}, reportValidity: () => true, querySelector: () => element('select') });
     return elements.get(id);
   };
-  vm.runInNewContext(source, { document: { querySelector: element }, URL, FormData: class {}, fetch, setTimeout, TypeError,
+  vm.runInNewContext(source, { document: { querySelector: element }, URL, URLSearchParams, location: { search: '', pathname: '/zh/tools/hand-drawn-photo/' }, FormData: class {}, fetch, setTimeout, TypeError,
     Date: clock.Date ?? Date, setInterval: clock.setInterval ?? (() => 1), clearInterval: clock.clearInterval ?? (() => {}) });
   return element;
 }

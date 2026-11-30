@@ -309,3 +309,5 @@
 
 .portrait-hero-actions{display:flex;flex-wrap:wrap;gap:.6rem}
 .portrait-share-url{width:100%;padding:.5rem;margin-top:.35rem;border:1px solid var(--pt-line);border-radius:6px;background:white;color:var(--pt-text)}
+
+.portrait-round-panel{padding:28px;margin:30px auto;max-width:1100px;border:1px solid #c6d3c2;border-radius:18px;background:#f0f4eb}.portrait-round-panel h2{font-size:26px;margin-bottom:12px}.portrait-round-panel p{line-height:1.7;margin:12px 0}.portrait-round-panel label{display:block;margin-top:20px}.portrait-round-panel select{padding:10px;border:1px solid #bdc8b7;border-radius:6px}.portrait-round-panel progress{display:block;margin-top:12px}.portrait-nav{flex-wrap:wrap;gap:14px}

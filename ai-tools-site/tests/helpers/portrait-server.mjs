@@ -13,7 +13,7 @@ export function loadPortraitServer(db, overrides = {}) {
   const env = {
     NEXT_PUBLIC_SUPABASE_URL: 'https://example.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'test-key',
     PET_PORTRAIT_COOKIE_SECRET: 'a'.repeat(40), PET_PORTRAIT_ENABLED: 'true',
-    STRIPE_PORTRAIT_WEBHOOK_SECRET: 'webhook-test-secret',
+    CREEM_WEBHOOK_SECRET: 'webhook-test-secret', CREEM_PORTRAIT_PRODUCT_ID: 'prod_portraits', CREEM_PREVIEW_PRODUCT_ID: 'prod_previews',
   };
   const ctx = { exports: {}, Buffer, File, Blob, FormData, URL, AbortSignal, Date, process: { env },
     fetch: overrides.fetch || (() => { throw new Error('Unexpected network access'); }),

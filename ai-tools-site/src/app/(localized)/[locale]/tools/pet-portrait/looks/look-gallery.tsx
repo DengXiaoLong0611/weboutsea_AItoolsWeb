@@ -60,7 +60,7 @@ export default function LookGallery({ locale, looks }: { locale: 'en' | 'zh'; lo
         <Link href={`/${locale}/tools/pet-portrait`} className="look-gallery-back">
           {locale === 'zh' ? '← 返回合照工作室' : '← Back to studio'}
         </Link>
-        <p className="look-gallery-eyebrow">BESIDE &amp; BLOOM · PORTRAIT LOOKS</p>
+        <nav><Link href={`/${locale}`}>Pet With People</Link> · <Link href={`/${locale}#how-it-works`}>How it works</Link> · <Link href={`/${locale}/tools/pet-portrait/photos`}>Create ↗</Link></nav><p className="look-gallery-eyebrow">PET WITH PEOPLE · PORTRAIT LOOKS</p>
         <h1>{locale === 'zh' ? '找到你喜欢的那一幕' : 'Find your favorite scene'}</h1>
         <p className="look-gallery-intro">
           {locale === 'zh'

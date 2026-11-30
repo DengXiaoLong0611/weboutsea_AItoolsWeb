@@ -248,3 +248,23 @@ download.addEventListener('click', async event => {
     downloadFallback = true;
   }
 });
+
+// A selected portrait is resolved through the private purchase-checked endpoint.
+async function importPurchasedPortrait() {
+ const scene=new URLSearchParams(location.search).get('portrait');
+ if(!scene || !/^[a-z][a-z0-9-]{0,80}$/.test(scene))return;
+ const message=document.querySelector('#drawing-status');
+ const wait=document.createElement('progress');wait.setAttribute('aria-label','Loading purchased portrait');message?.before(wait);
+ try {
+ const response=await fetch('/api/pet-portrait?action=download&scene='+encodeURIComponent(scene),{cache:'no-store'});
+ if(!response.ok)throw new Error('download');const blob=await response.blob();
+ if(!/^image\/(jpeg|png|webp)$/.test(blob.type))throw new Error('image');
+ const file=new File([blob],'pet-with-people-portrait.jpg',{type:blob.type});
+ if(file.size>3*1024*1024)throw new Error('size');const transfer=new DataTransfer();transfer.items.add(file);fileInput.files=transfer.files;fileInput.dispatchEvent(new Event('change',{bubbles:true}));
+ }catch {if(message)message.textContent=location.pathname.startsWith('/en/')?'Could not import your purchased portrait. Download it from the studio, then upload it here.':'无法导入已购照片，请返回合照工作室下载后再上传。';}
+ finally {wait.remove();}
+}
+void importPurchasedPortrait();
+
+const brand=document.querySelector('.wordmark');if(brand){brand.textContent='Pet With People';brand.setAttribute('href','/'+locale);}
+document.title=en?'Pet With People · Hand-drawn artwork':'Pet With People · 宠物手绘';

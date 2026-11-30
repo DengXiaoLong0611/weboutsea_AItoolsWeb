@@ -57,7 +57,7 @@ function createPortraitStore(token?: string, workerVisitor?: string) {
     async purchases(sessionId?: string | null) {
       if (sessionId) {
         if (checkoutId(sessionId)) {
-          const session = await stripe(`/${sessionId}`);
+          const session = await paymentSession(sessionId);
           const verified = verifyCheckout(visitor.id, session);
           if (verified.length) await recordPurchase(db, session, visitor.id, verified);
         }
@@ -73,7 +73,7 @@ function createPortraitStore(token?: string, workerVisitor?: string) {
     },
     async download(scene: Scene, inline = false) {
       const { data, error } = await bucket.createSignedUrl(path(scene, 'full'), 120,
-        inline ? {} : { download: `beside-and-bloom-${scene}.jpg` });
+        inline ? {} : { download: `pet-with-people-${scene}.jpg` });
       if (error) throw new PortraitError('missing', 404);
       return data.signedUrl;
     },
@@ -279,39 +279,34 @@ async function recordPurchase(db: ReturnType<typeof portraitDatabase>, session: 
   if (error) throw new PortraitError('paymentUnavailable', 503);
 }
 
-export async function stripeWebhook(body: string, header: string) {
-  const secret = process.env.STRIPE_PORTRAIT_WEBHOOK_SECRET;
+export async function creemWebhook(body: string, signature: string) {
+  const secret = process.env.CREEM_WEBHOOK_SECRET;
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!secret || !base || !key) throw new PortraitError('paymentUnavailable', 503);
-  const fields = header.split(',').map(field => field.trim().split('=', 2));
-  const timestamp = fields.find(([name]) => name === 't')?.[1];
-  if (!timestamp || !/^\d+$/.test(timestamp) || Math.abs(Date.now() / 1000 - Number(timestamp)) > 300) {
-    throw new PortraitError('signature', 400);
-  }
-  const expected = createHmac('sha256', secret).update(`${timestamp}.${body}`).digest();
-  if (!fields.some(([name, value]) => name === 'v1' && /^[a-f0-9]{64}$/.test(value) &&
-    timingSafeEqual(expected, Buffer.from(value, 'hex')))) throw new PortraitError('signature', 400);
+  const expected = createHmac('sha256', secret).update(body).digest();
+  if (!/^[a-f0-9]{64}$/i.test(signature) || !timingSafeEqual(expected, Buffer.from(signature, 'hex'))) throw new PortraitError('signature', 400);
   const event = JSON.parse(body);
-  if (event.type === 'charge.refunded') {
-    const charge = event.data?.object as { payment_intent?: string; amount_refunded?: number } | undefined;
-    if (typeof charge?.payment_intent === 'string' && /^pi_[A-Za-z0-9]+$/.test(charge.payment_intent) &&
-        Number.isSafeInteger(charge.amount_refunded) && charge.amount_refunded! > 0) {
-      // Key by the exact payment, never by visitor + scenes across unrelated orders.
-      const db = portraitDatabase(base, key);
-      await checked(db.from('pet_portrait_refunds').upsert({ payment_intent: charge.payment_intent,
-        amount_refunded: charge.amount_refunded }, { onConflict: 'payment_intent' }));
-      await checked(db.from('pet_portrait_order_items').update({ status: 'refunded', updated_at: new Date().toISOString() })
-        .eq('payment_intent', charge.payment_intent));
-    }
+  if (event.eventType === 'refund.created' || event.eventType === 'dispute.created') {
+    const refund = event.object;
+    const transaction = typeof refund?.transaction === 'string' ? refund.transaction : refund?.transaction?.id;
+    if (!/^(tran|tx)_[A-Za-z0-9]+$/.test(transaction ?? '')) throw new PortraitError('selection', 400);
+    if (event.eventType === 'refund.created' && (refund.status !== 'succeeded' || !Number.isSafeInteger(refund.refund_amount) || refund.refund_amount <= 0)) return;
+    const db = portraitDatabase(base, key);
+    await checked(db.from('pet_portrait_refunds').upsert({ payment_intent: transaction,
+      amount_refunded: refund.refund_amount || 1 }, { onConflict: 'payment_intent' }));
+    await checked(db.rpc('refund_portrait_credits', { p_intent: transaction }));
+    await checked(db.from('pet_portrait_order_items').update({ status: 'refunded', updated_at: new Date().toISOString() }).eq('payment_intent', transaction));
     return;
   }
-  if (!['checkout.session.completed', 'checkout.session.async_payment_succeeded'].includes(event.type)) return;
-  const session = event.data?.object as Checkout | undefined;
-  const visitor = session?.metadata?.visitor;
-  if (!session || !visitor || !/^[a-f0-9-]{36}$/.test(visitor) || !checkoutId(session.id)) return;
+  if (event.eventType !== 'checkout.completed') return;
+  const session = normalizeCreemCheckout(event.object);
+  if (await settleRoundSession(session)) return;
+  const visitor = session.metadata?.visitor;
+  if (!visitor || !/^[a-f0-9-]{36}$/.test(visitor)) throw new PortraitError('selection',400);
   const verified = verifyCheckout(visitor, session);
-  if (verified.length) await recordPurchase(portraitDatabase(base, key), session, visitor, verified);
+  if (!verified.length) throw new PortraitError('selection',400);
+  await recordPurchase(portraitDatabase(base, key), session, visitor, verified);
 }
 
 async function normalize(file: FormDataEntryValue | null) {
@@ -413,22 +408,44 @@ export async function restorePortraitGallery(token: unknown) {
 }
 
 export function checkoutEnabled() {
-  return Boolean(process.env.STRIPE_SECRET_KEY && process.env.STRIPE_PORTRAIT_WEBHOOK_SECRET && process.env.NEXT_PUBLIC_SITE_URL);
+  return Boolean(process.env.CREEM_API_KEY && process.env.CREEM_WEBHOOK_SECRET && process.env.CREEM_PORTRAIT_PRODUCT_ID && process.env.NEXT_PUBLIC_SITE_URL);
 }
-
-async function stripe(path: string, body?: URLSearchParams, idempotencyKey?: string) {
-  const key = process.env.STRIPE_SECRET_KEY;
-  if (!key) throw new PortraitError('paymentUnavailable', 503);
-  const response = await fetch(`https://api.stripe.com/v1/checkout/sessions${path}`, {
-    method: body ? 'POST' : 'GET',
-    headers: {
-      Authorization: `Bearer ${key}`,
-      ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}),
-    },
-    body, cache: 'no-store', signal: AbortSignal.timeout(15_000),
+export async function creemRequest(path: string, body?: Record<string, unknown>) {
+  const key = process.env.CREEM_API_KEY;
+  const mode = process.env.CREEM_MODE || 'test';
+  if (!key || !['test','live'].includes(mode) || (mode === 'live' && key.startsWith('creem_test_'))) throw new PortraitError('paymentUnavailable',503);
+  const base = mode === 'live' ? 'https://api.creem.io' : 'https://test-api.creem.io';
+  const response = await fetch(base + '/v1/' + path, {
+    method: body ? 'POST' : 'GET', headers: { 'x-api-key': key, 'Content-Type':'application/json' },
+    ...(body ? { body: JSON.stringify(body) } : {}), cache:'no-store', signal:AbortSignal.timeout(15_000),
   });
-  if (!response.ok) throw new PortraitError('paymentUnavailable', 502);
-  return await response.json() as Checkout;
+  if (!response.ok) throw new PortraitError('paymentUnavailable',502);
+  return await response.json();
+}
+type CreemCheckout = {
+  id?:string; checkout_url?:string;status?:string;units?:number;metadata?:Record<string,string>;
+  product?:string|{id?:string;billing_type?:string};
+  order?: {status?:string;amount?:number;sub_total?:number;currency?:string;transaction?:string;amount_paid?:number;amount_due?:number;discount_amount?:number};
+};
+export function normalizeCreemCheckout(raw: CreemCheckout): Checkout {
+  const product = typeof raw.product === 'string' ? raw.product : raw.product?.id;
+  const expected = raw.metadata?.product === 'portrait-credits' ? process.env.CREEM_PREVIEW_PRODUCT_ID : process.env.CREEM_PORTRAIT_PRODUCT_ID;
+  const order = raw.order;
+  if (!raw.id || !checkoutId(raw.id) || !expected || product !== expected || raw.status !== 'completed' || raw.units !== 1 ||
+    order?.status !== 'paid' || !Number.isSafeInteger(order.amount) || order.amount! <= 0 ||
+    !Number.isSafeInteger(order.amount_paid) || !Number.isSafeInteger(order.amount_due) || order.amount_paid! < order.amount_due! || order.amount_due! <= 0 ||
+    (order.discount_amount ?? 0) !== 0 || !/^(tran|tx)_[A-Za-z0-9]+$/.test(order.transaction ?? '')) throw new PortraitError('paymentUnavailable',400);
+  return {id:raw.id,url:raw.checkout_url??null,mode:'payment',status:'complete',payment_status:'paid',currency:order.currency?.toLowerCase()??'',amount_total:order.amount!,metadata:raw.metadata,payment_intent:order.transaction};
+}
+export async function paymentSession(id:string) {
+  if (!checkoutId(id)) throw new PortraitError('selection',400);
+  return normalizeCreemCheckout(await creemRequest('checkouts?checkout_id='+encodeURIComponent(id)));
+}
+export function creemCheckoutUrl(raw: {checkout_url?:string}) {
+  if (!raw.checkout_url) throw new PortraitError('paymentUnavailable',502);
+  const url = new URL(raw.checkout_url);
+  if(url.protocol !== 'https:' || !['creem.io','www.creem.io','checkout.creem.io','test-checkout.creem.io','test.creem.io'].includes(url.hostname)) throw new PortraitError('paymentUnavailable',502);
+  return url.href;
 }
 
 export async function checkout(visitor: string, scenes: Scene[], locale: 'en' | 'zh', lang: string) {
@@ -439,26 +456,16 @@ export async function checkout(visitor: string, scenes: Scene[], locale: 'en' | 
   const url = returnUrl.href;
   const join = returnUrl.search ? '&' : '?';
   const amount = priceInCents(scenes.length);
-  const session = await stripe('', new URLSearchParams({
-    mode: 'payment',
-    locale: lang === 'es' || lang === 'fr' ? lang : locale,
-    'payment_method_types[0]': 'card',
-    success_url: url + join + 'checkout={CHECKOUT_SESSION_ID}#studio',
-    cancel_url: url + '#studio',
-    'line_items[0][quantity]': '1',
-    'line_items[0][price_data][currency]': 'usd',
-    'line_items[0][price_data][unit_amount]': String(amount),
-    'line_items[0][price_data][product_data][name]': `Beside & Bloom · ${scenes.length} digital portrait(s)`,
-    'metadata[product]': 'pet-portrait',
-    'metadata[visitor]': visitor,
-    'metadata[scenes]': scenes.join(','),
-    'metadata[amount]': String(amount),
-    'payment_intent_data[metadata][product]': 'pet-portrait',
-    'payment_intent_data[metadata][visitor]': visitor,
-    'payment_intent_data[metadata][scenes]': scenes.join(','),
-    'payment_intent_data[metadata][amount]': String(amount),
-  }), `portrait-${visitor}-${[...scenes].sort().join('-')}-${Math.floor(Date.now() / 1_800_000)}`);
-  if (!session.url || new URL(session.url).origin !== 'https://checkout.stripe.com') throw new PortraitError('paymentUnavailable', 502);
+  const product = process.env.CREEM_PORTRAIT_PRODUCT_ID;
+  if (!product) throw new PortraitError('paymentUnavailable',503);
+  const session = await creemRequest('checkouts', {
+    product_id: product, units:1, custom_price:amount,
+    request_id:`portrait-${visitor}-${[...scenes].sort().join('-')}-${Math.floor(Date.now()/1_800_000)}`,
+    success_url: url + join + 'purchase=portraits#studio',
+    metadata:{product:'pet-portrait',visitor,scenes:scenes.join(','),amount:String(amount)},
+  });
+  const checkoutUrl = creemCheckoutUrl(session);
+  if (!checkoutId(session.id)) throw new PortraitError('paymentUnavailable',502);
   const db = portraitDatabase(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
   const total = amount;
   const items = scenes.map((scene, index) => ({
@@ -472,11 +479,11 @@ export async function checkout(visitor: string, scenes: Scene[], locale: 'en' | 
   }));
   const { error } = await db.from('pet_portrait_order_items').upsert(items, { onConflict: 'checkout_id,scene', ignoreDuplicates: true });
   if (error) throw new PortraitError('paymentUnavailable', 503);
-  return session.url;
+  return checkoutUrl;
 }
 
 function checkoutId(id: string | null): id is string {
-  return !!id && /^cs_(test|live)_[A-Za-z0-9]{1,240}$/.test(id);
+  return !!id && /^(ch|chk)_[A-Za-z0-9]{1,240}$/.test(id);
 }
 
 function verifyCheckout(visitor: string, session: Checkout): Scene[] {
@@ -486,4 +493,13 @@ function verifyCheckout(visitor: string, session: Checkout): Scene[] {
     session.currency !== 'usd' || !ids.length || !ids.every(isScene) || new Set(ids).size !== ids.length ||
     !priceInCents(ids.length) || session.amount_total !== priceInCents(ids.length) || String(session.amount_total) !== session.metadata.amount) return [];
   return ids;
+}
+
+export async function settleRoundSession(session: {id:string; mode?:string; status?:string; payment_status?:string;currency?:string;amount_total?:number;metadata?:Record<string,string>;payment_intent?:string|null}) {
+ if(session.metadata?.product!=='portrait-credits')return false;
+ const owner=session.metadata.owner;
+ if(!/^[uv]:[a-f0-9-]{36}$/.test(owner??'')||!/^(ch|chk)_[A-Za-z0-9]+$/.test(session.id)||session.mode!=='payment'||session.status!=='complete'||session.payment_status!=='paid'||session.currency!=='usd'||session.amount_total!==500||!/^(tran|tx)_[A-Za-z0-9]+$/.test(session.payment_intent??''))throw new PortraitError('paymentUnavailable',400);
+ const {error}=await portraitDatabase(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!).rpc('settle_portrait_credits',{p_checkout:session.id,p_owner:owner,p_intent:session.payment_intent});
+ if(error)throw new PortraitError('paymentUnavailable',503);
+ return true;
 }

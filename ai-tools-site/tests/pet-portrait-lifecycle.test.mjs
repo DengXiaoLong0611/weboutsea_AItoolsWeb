@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { loadPortraitServer, rowsQuery, ProviderRejected } from './helpers/portrait-server.mjs';
 
 const visitor = '11111111-1111-4111-8111-111111111111';
-const session = { id: 'cs_test_12345678', mode: 'payment', status: 'complete', payment_status: 'paid', currency: 'usd', amount_total: 1300,
+const session = { id: 'ch_12345678', mode: 'payment', status: 'complete', payment_status: 'paid', currency: 'usd', amount_total: 1300,
   metadata: { product: 'pet-portrait', visitor, scenes: 'studio', amount: '1300' } };
 
-test('Stripe verification rejects a self-consistent but underpriced checkout', () => {
+test('Creem normalized checkout verification rejects a self-consistent but underpriced checkout', () => {
   const server = loadPortraitServer({});
   assert.equal(server.verifyCheckoutForTest(visitor, session).length, 1);
   assert.equal(server.verifyCheckoutForTest(visitor, { ...session, amount_total: 1, metadata: { ...session.metadata, amount: '1' } }).length, 0);

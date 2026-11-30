@@ -177,3 +177,49 @@ $('#demo').addEventListener('click', () => walkthrough());
 $('#watch-top').addEventListener('click', () => walkthrough());
 $('#record').addEventListener('click', () => walkthrough(true));
 loadPhoto(photos[0], 0);
+
+// A selected portrait is resolved through the private purchase-checked endpoint.
+async function importPurchasedPortrait() {
+ const scene=new URLSearchParams(location.search).get('portrait');
+ if(!scene || !/^[a-z][a-z0-9-]{0,80}$/.test(scene))return;
+ const message=document.querySelector('#status');
+ const wait=document.createElement('progress');wait.setAttribute('aria-label','Loading purchased portrait');message?.before(wait);
+ try {
+ const response=await fetch('/api/pet-portrait?action=download&scene='+encodeURIComponent(scene),{cache:'no-store'});
+ if(!response.ok)throw new Error('download');const blob=await response.blob();
+ if(!/^image\/(jpeg|png|webp)$/.test(blob.type))throw new Error('image');
+ if(state.objectUrl)URL.revokeObjectURL(state.objectUrl);state.objectUrl=URL.createObjectURL(blob);await loadPhoto(state.objectUrl,-1);
+ }catch {if(message)message.textContent=location.pathname.startsWith('/en/')?'Could not import your purchased portrait. Download it from the studio, then upload it here.':'无法导入已购照片，请返回合照工作室下载后再上传。';}
+ finally {wait.remove();}
+}
+void importPurchasedPortrait();
+
+const brand=document.querySelector('.wordmark');if(brand){brand.textContent='Pet With People';brand.setAttribute('href',location.pathname.startsWith('/en/')?'/en':'/zh');}
+document.title='Pet With People · Frames & Digital Albums';
+
+function canvasPdf(pages) {
+ const encoder=new TextEncoder(), chunks=[], offsets=[0];let length=0;
+ const add=value=>{const bytes=typeof value==='string'?encoder.encode(value):value;chunks.push(bytes);length+=bytes.length;};
+ const object=(id,content)=>{offsets[id]=length;add(id+' 0 obj\n');add(content);add('\nendobj\n');};
+ add('%PDF-1.4\n');object(1,'<< /Type /Catalog /Pages 2 0 R >>');
+ object(2,'<< /Type /Pages /Count '+pages.length+' /Kids ['+pages.map((_,i)=>(3+i*3)+' 0 R').join(' ')+'] >>');
+ pages.forEach((page,i)=>{const id=3+i*3,w=page.width*72/300,h=page.height*72/300;
+ object(id,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${w} ${h}] /Resources << /XObject << /Photo ${id+1} 0 R >> >> /Contents ${id+2} 0 R >>`);
+ offsets[id+1]=length;add(`${id+1} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${page.width} /Height ${page.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${page.jpeg.length} >>\nstream\n`);add(page.jpeg);add('\nendstream\nendobj\n');
+ const stream=`q ${w} 0 0 ${h} 0 0 cm /Photo Do Q`;object(id+2,`<< /Length ${encoder.encode(stream).length} >>\nstream\n${stream}\nendstream`);
+ });
+ const start=length;add('xref\n0 '+offsets.length+'\n0000000000 65535 f \n');for(let i=1;i<offsets.length;i++)add(String(offsets[i]).padStart(10,'0')+' 00000 n \n');
+ add(`trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${start}\n%%EOF`);
+ return new Blob(chunks,{type:'application/pdf'});
+}
+function currentPdfPage(){const raw=atob(canvas.toDataURL('image/jpeg',0.94).split(',')[1]);return {width:canvas.width,height:canvas.height,jpeg:Uint8Array.from(raw,c=>c.charCodeAt(0))};}
+const albumPages=[];
+const pdfButton=$('#download-pdf');
+pdfButton.addEventListener('click',()=>{if(!state.image)return;try{render();downloadBlob(canvasPdf([currentPdfPage()]),'pet-with-people-frame.pdf');$('#status').textContent='PDF 已下载 / PDF downloaded.';}catch{$('#status').textContent='PDF 导出失败，请重试 / Could not export PDF.';}});
+const addPage=document.createElement('button');addPage.type='button';addPage.className='secondary';addPage.textContent='加入相册 / Add page to album';pdfButton.after(addPage);
+const albumDownload=document.createElement('button');albumDownload.type='button';albumDownload.className='secondary';albumDownload.textContent='下载相册 PDF / Download album';albumDownload.disabled=true;addPage.after(albumDownload);
+const clearAlbum=document.createElement('button');clearAlbum.type='button';clearAlbum.className='secondary';clearAlbum.textContent='清空相册 / Clear album';albumDownload.after(clearAlbum);
+const albumNotice=document.createElement('p');albumNotice.textContent=location.pathname.startsWith('/en/')?'Up to 20 pages. Download your album before leaving or refreshing this page.':'最多 20 页。相册仅暂存在当前页面，请在离开或刷新前下载。';clearAlbum.after(albumNotice);
+addPage.addEventListener('click',()=>{if(!state.image)return;if(albumPages.length>=20){$('#status').textContent='每本相册最多 20 页 / Maximum 20 pages per album.';return;}try{render();albumPages.push(currentPdfPage());albumDownload.disabled=false;$('#status').textContent=`相册已加入 ${albumPages.length} 页 / ${albumPages.length} album pages added. Change the photo or layout to add another page.`;}catch{$('#status').textContent='无法添加此页 / Could not add page.';}});
+albumDownload.addEventListener('click',()=>{if(albumPages.length)downloadBlob(canvasPdf(albumPages),'pet-with-people-album.pdf');});
+clearAlbum.addEventListener('click',()=>{albumPages.length=0;albumDownload.disabled=true;$('#status').textContent='相册已清空 / Album cleared.';});

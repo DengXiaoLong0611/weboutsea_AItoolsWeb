@@ -1,5 +1,6 @@
 import { after, NextRequest, NextResponse } from 'next/server';
 import { readLimitedBody, PortraitBodyError } from '@/lib/pet-portrait/http';
+import { supabaseServer } from '@/lib/supabase/server';
 import { isScene } from '@/lib/pet-portrait/catalog';
 import { checkout, checkoutEnabled, PortraitError, portraitStore, visitorCookie, restorePortraitGallery } from '@/lib/pet-portrait/server';
 
@@ -9,6 +10,13 @@ const json = (data: unknown, status = 200) => NextResponse.json(data, { status, 
 function fail(error: unknown) {
   if (error instanceof PortraitBodyError) return json({ error: 'files' }, 413);
   return error instanceof PortraitError ? json({ error: error.code }, error.status) : json({ error: 'unavailable' }, 503);
+}
+
+
+async function portraitPurchases(store: ReturnType<typeof portraitStore>, checkout?: string | null) {
+ const auth=await supabaseServer();const result=await auth?.auth.getUser();
+ if(result?.data.user?.app_metadata?.portrait_admin===true)return store.gallery();
+ return store.purchases(checkout);
 }
 
 export async function GET(request: NextRequest) {
@@ -27,7 +35,7 @@ export async function GET(request: NextRequest) {
         headers: { ...headers, 'Content-Type': 'image/jpeg' },
       });
       if (action === 'download' || action === 'print') {
-        const paid = await store.purchases();
+        const paid = await portraitPurchases(store);
         if (!paid.includes(scene)) throw new PortraitError('paymentRequired', 403);
         return NextResponse.redirect(await store.download(scene, action === 'print'), { headers });
       }
@@ -35,7 +43,7 @@ export async function GET(request: NextRequest) {
     }
     const [scenes, paid] = await Promise.all([
       store.gallery(),
-      store.purchases(query.get('checkout')),
+      portraitPurchases(store, query.get('checkout')),
     ]);
     const mailbox = process.env.PET_PORTRAIT_PRINT_EMAIL?.trim();
     const printEmail = mailbox && /^[\w.+-]+@[\w.-]+\.[a-z]{2,}$/i.test(mailbox) ? mailbox : null;
@@ -74,7 +82,7 @@ export async function POST(request: NextRequest) {
       const scenes: unknown = body?.scenes;
       if (!Array.isArray(scenes) || scenes.length < 1 || scenes.length > 3 || !scenes.every(isScene) ||
           new Set(scenes).size !== scenes.length) throw new PortraitError('selection', 400);
-      const [available, owned] = await Promise.all([store.gallery(), store.purchases()]);
+      const [available, owned] = await Promise.all([store.gallery(), portraitPurchases(store)]);
       if (scenes.some(scene => !available.includes(scene) || owned.includes(scene))) throw new PortraitError('selection', 400);
       return json({ url: await checkout(store.visitor.id, scenes, body.locale === 'zh' ? 'zh' : 'en', body.lang) });
     }

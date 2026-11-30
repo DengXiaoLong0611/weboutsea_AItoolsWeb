@@ -1,4 +1,4 @@
-// Read-only readiness check. Never invokes Stripe, email or image generation.
+// Read-only readiness check. Never invokes Creem, email or image generation.
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 require('@next/env').loadEnvConfig(process.cwd());
@@ -16,8 +16,8 @@ for (const key of ['PET_PORTRAIT_COOKIE_SECRET', 'PET_PORTRAIT_CRON_SECRET']) {
   if (!valid) failures++;
 }
 console.log(`Generation: ${process.env.PET_PORTRAIT_ENABLED === 'true' ? 'enabled' : 'disabled'}`);
-const paymentsReady = ['STRIPE_SECRET_KEY', 'STRIPE_PORTRAIT_WEBHOOK_SECRET', 'NEXT_PUBLIC_SITE_URL'].every(k => process.env[k]);
-console.log(`Stripe: ${paymentsReady ? 'configured; live verification still required' : 'not configured (optional during development)'}`);
+const paymentsReady = ['CREEM_API_KEY', 'CREEM_WEBHOOK_SECRET', 'CREEM_PORTRAIT_PRODUCT_ID', 'CREEM_PREVIEW_PRODUCT_ID', 'NEXT_PUBLIC_SITE_URL'].every(k => process.env[k]);
+console.log(`Creem: ${paymentsReady ? 'configured; live verification still required' : 'not configured (optional during development)'}`);
 if (process.argv.includes('--remote') && !failures) {
   const { createClient } = await import('@supabase/supabase-js');
   const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
