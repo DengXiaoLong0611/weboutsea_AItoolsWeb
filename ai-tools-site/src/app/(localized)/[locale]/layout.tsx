@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   if (!isLocale(locale)) notFound();
   return {
     metadataBase: new URL(validSiteUrl(process.env.NEXT_PUBLIC_SITE_URL) ?? "http://localhost:3000"),
-    title: "Pet With People",
+    title: "Pet With Me",
     description: locale === "en"
       ? "Create portraits of you and your pet, hand-drawn illustrations and digital photo keepsakes."
       : "制作人宠融合肖像、宠物手绘与数字相框相册。",

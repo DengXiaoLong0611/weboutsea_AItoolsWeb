@@ -194,8 +194,8 @@ async function importPurchasedPortrait() {
 }
 void importPurchasedPortrait();
 
-const brand=document.querySelector('.wordmark');if(brand){brand.textContent='Pet With People';brand.setAttribute('href',location.pathname.startsWith('/en/')?'/en':'/zh');}
-document.title='Pet With People · Frames & Digital Albums';
+const brand=document.querySelector('.wordmark');if(brand){brand.textContent='Pet With Me';brand.setAttribute('href',location.pathname.startsWith('/en/')?'/en':'/zh');}
+document.title='Pet With Me · Frames & Digital Albums';
 
 function canvasPdf(pages) {
  const encoder=new TextEncoder(), chunks=[], offsets=[0];let length=0;
@@ -215,11 +215,11 @@ function canvasPdf(pages) {
 function currentPdfPage(){const raw=atob(canvas.toDataURL('image/jpeg',0.94).split(',')[1]);return {width:canvas.width,height:canvas.height,jpeg:Uint8Array.from(raw,c=>c.charCodeAt(0))};}
 const albumPages=[];
 const pdfButton=$('#download-pdf');
-pdfButton.addEventListener('click',()=>{if(!state.image)return;try{render();downloadBlob(canvasPdf([currentPdfPage()]),'pet-with-people-frame.pdf');$('#status').textContent='PDF 已下载 / PDF downloaded.';}catch{$('#status').textContent='PDF 导出失败，请重试 / Could not export PDF.';}});
+pdfButton.addEventListener('click',()=>{if(!state.image)return;try{render();downloadBlob(canvasPdf([currentPdfPage()]),'pet-with-me-frame.pdf');$('#status').textContent='PDF 已下载 / PDF downloaded.';}catch{$('#status').textContent='PDF 导出失败，请重试 / Could not export PDF.';}});
 const addPage=document.createElement('button');addPage.type='button';addPage.className='secondary';addPage.textContent='加入相册 / Add page to album';pdfButton.after(addPage);
-const albumDownload=document.createElement('button');albumDownload.type='button';albumDownload.className='secondary';albumDownload.textContent='下载相册 PDF / Download album';albumDownload.disabled=true;addPage.after(albumDownload);
+const albumDownload=document.createElement('button');albumDownload.type='button';albumDownload.className='secondary';albumDownload.textContent='免费下载相册 PDF / Download free album';albumDownload.disabled=true;addPage.after(albumDownload);
 const clearAlbum=document.createElement('button');clearAlbum.type='button';clearAlbum.className='secondary';clearAlbum.textContent='清空相册 / Clear album';albumDownload.after(clearAlbum);
-const albumNotice=document.createElement('p');albumNotice.textContent=location.pathname.startsWith('/en/')?'Up to 20 pages. Download your album before leaving or refreshing this page.':'最多 20 页。相册仅暂存在当前页面，请在离开或刷新前下载。';clearAlbum.after(albumNotice);
+const albumNotice=document.createElement('p');albumNotice.textContent=location.pathname.startsWith('/en/')?'Free, up to 20 pages. Download your album before leaving or refreshing this page.':'免费制作，最多 20 页。相册仅暂存在当前页面，请在离开或刷新前下载。';clearAlbum.after(albumNotice);
 addPage.addEventListener('click',()=>{if(!state.image)return;if(albumPages.length>=20){$('#status').textContent='每本相册最多 20 页 / Maximum 20 pages per album.';return;}try{render();albumPages.push(currentPdfPage());albumDownload.disabled=false;$('#status').textContent=`相册已加入 ${albumPages.length} 页 / ${albumPages.length} album pages added. Change the photo or layout to add another page.`;}catch{$('#status').textContent='无法添加此页 / Could not add page.';}});
-albumDownload.addEventListener('click',()=>{if(albumPages.length)downloadBlob(canvasPdf(albumPages),'pet-with-people-album.pdf');});
+albumDownload.addEventListener('click',()=>{if(albumPages.length)downloadBlob(canvasPdf(albumPages),'pet-with-me-album.pdf');});
 clearAlbum.addEventListener('click',()=>{albumPages.length=0;albumDownload.disabled=true;$('#status').textContent='相册已清空 / Album cleared.';});

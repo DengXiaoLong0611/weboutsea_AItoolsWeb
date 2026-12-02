@@ -437,7 +437,7 @@ export default function PetPortrait({ locale, mode = 'main' }: { locale: 'en' | 
   return <main className="portrait-tool" lang={language}>
     <header className="portrait-nav">
       <Link href={`/${locale}`}>{t.back}</Link>
-      <Link href={`/${locale}`}>Pet With People</Link>
+      <Link href={`/${locale}`}>Pet With Me</Link>
       <Link href={`/${locale}/tools/pet-portrait/looks`}>Looks</Link>
       <Link href={`/${locale}#how-it-works`}>How it works</Link>
       <Link href={`/${locale}/tools/pet-portrait/photos`}>Create</Link>

@@ -8,10 +8,18 @@ const allowance = (overrides = {}) => ({ ok: true, json: async () => ({ signedIn
 function setup(fetch, clock = {}) {
   const elements = new Map();
   const element = id => {
-    if (!elements.has(id)) elements.set(id, { hidden: false, disabled: false, files: [new Blob(['photo'])], handlers: {}, textContent: '', addEventListener(name, fn) { this.handlers[name] = fn; }, setAttribute() {}, reportValidity: () => true, querySelector: () => element('select') });
+    if (!elements.has(id)) elements.set(id, { hidden: false, disabled: false, files: [new Blob(['photo'])], handlers: {}, textContent: '', addEventListener(name, fn) { this.handlers[name] = fn; }, appendChild() {}, setAttribute() {}, reportValidity: () => true, querySelector: () => element('select') });
     return elements.get(id);
   };
-  vm.runInNewContext(source, { document: { querySelector: element }, URL, URLSearchParams, location: { search: '', pathname: '/zh/tools/hand-drawn-photo/' }, FormData: class {}, fetch, setTimeout, TypeError,
+  class TestFormData {
+    constructor() { this.values = new Map(); }
+    set(name, value) { this.values.set(name, value); }
+  }
+  vm.runInNewContext(source, { document: {
+    querySelector: element,
+    createElement: clock.createElement,
+  }, URL, URLSearchParams, location: { search: '', pathname: '/zh/tools/hand-drawn-photo/' }, FormData: TestFormData, File, fetch, setTimeout, TypeError,
+    createImageBitmap: clock.createImageBitmap,
     Date: clock.Date ?? Date, setInterval: clock.setInterval ?? (() => 1), clearInterval: clock.clearInterval ?? (() => {}) });
   return element;
 }
@@ -93,4 +101,28 @@ test('account exhaustion shows purchase notice before calling provider', async (
   assert.equal(el('#drawing-login').hidden, true);
   assert.equal(el('#drawing-purchase').hidden, false);
   assert.match(el('#drawing-allowance').textContent, /购买/);
+});
+
+test('accepts a 20 MB source photo and compresses the upload below the Vercel request limit', async () => {
+  let uploaded;
+  const image = new Blob([new Uint8Array(20 * 1024 * 1024)], { type: 'image/jpeg' });
+  const el = setup(async (url, options) => {
+    if (!options?.method) return allowance();
+    uploaded = options.body.values.get('image');
+    return { ok: true, status: 200, json: async () => ({ image: 'https://cdn.test/image.png' }) };
+  }, {
+    createImageBitmap: async () => ({ width: 4000, height: 3000, close() {} }),
+    createElement: tag => tag === 'canvas' ? ({
+      width: 0, height: 0, toBlob(callback) { callback(new Blob([new Uint8Array(1024)], { type: 'image/jpeg' })); },
+      getContext: () => ({ fillRect() {}, drawImage() {}, set fillStyle(value) {} }),
+    }) : ({}),
+  });
+  el('#drawing-image').files = [image];
+  el('#drawing-image').handlers.change();
+  assert.match(el('#drawing-status').textContent, /照片已准备好/);
+  await el('#drawing-form').handlers.submit({ preventDefault() {} });
+  assert.ok(uploaded instanceof File);
+  assert.equal(uploaded.type, 'image/jpeg');
+  assert.ok(uploaded.size <= 3 * 1024 * 1024);
+  assert.equal(el('#drawing-result').src, 'https://cdn.test/image.png');
 });

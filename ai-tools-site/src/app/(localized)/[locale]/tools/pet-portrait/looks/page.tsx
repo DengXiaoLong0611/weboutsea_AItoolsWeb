@@ -9,7 +9,7 @@ import LookGallery from './look-gallery';
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-  return { title: locale === 'zh' ? '选择宠物与主人肖像风格 · Pet With People' : 'Choose a Portrait Style · Pet With People' };
+  return { title: locale === 'zh' ? '选择宠物与主人肖像风格 · Pet With Me' : 'Choose a Portrait Style · Pet With Me' };
 }
 
 export default async function LooksPage({ params }: { params: Promise<{ locale: string }> }) {

@@ -90,8 +90,8 @@ docker compose up -d --build
 ## 工具目录与宠物照片
 
 - Showcase 保留深色展示风格；Minimal 为白底平铺工具目录，支持分类、搜索与可用工具筛选。直达：`/en?mode=minimal` 或 `/zh?mode=minimal`。
-- “宠物照片”入口：`/tools/pet-photo`，支持示例/本地照片、文字、相框版式、打印尺寸和 PNG 导出。网页尚未接入 AI 生成，上传照片只在浏览器中处理，刷新后不保存。
-- “AI 手绘照片”入口：`/tools/hand-drawn-photo/`，已接入照片上传、三种画风生成和结果下载；免登录体验 1 次，登录后累计免费 2 次，之后显示购买提示（支付尚未接入）。共享额度需先完成 [手绘额度配置](../docs/手绘额度配置.md)。参考案例不代表本站生成接口的实测结果。
+- “宠物照片”入口：`/tools/pet-photo`，完全免费，支持照片排版、相框、多页数字相册及 PNG/PDF 导出。照片只在浏览器处理，刷新后相册清空。
+- “AI 手绘照片”入口：`/tools/hand-drawn-photo/`，已接入 Qwen 图像模型、三种画风生成和结果下载；最多可选择 20 MB 原图，浏览器会先压缩到 3 MB 以内以适配 Vercel 请求限制。免登录体验 1 次，登录后累计免费 2 次；之后的付费额度购买尚未开放。共享额度需先完成 [手绘额度配置](../docs/手绘额度配置.md)。页面示例仅为风格参考，不代表模型生成结果。
 - 目录组件与样式：`src/components/tool-directory.tsx`、`tool-directory.css`。
 - 工具内容：`public/tools/pet-photo/index.html`、`style.css`、`app.js`。素材复制自原宠物照片项目，原项目目录未修改；概念图和旧版操作视频均有明确说明。
 - 添加新工具：在 `src/data/site-content.ts` 两种语言的 tools 中增加相同 ID、分类和介绍；已有可用页面再填写 href，目录会自动显示入口。独立后端或较大的工具也可以单独部署，并填写其网址。

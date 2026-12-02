@@ -73,7 +73,7 @@ function createPortraitStore(token?: string, workerVisitor?: string) {
     },
     async download(scene: Scene, inline = false) {
       const { data, error } = await bucket.createSignedUrl(path(scene, 'full'), 120,
-        inline ? {} : { download: `pet-with-people-${scene}.jpg` });
+        inline ? {} : { download: `pet-with-me-${scene}.jpg` });
       if (error) throw new PortraitError('missing', 404);
       return data.signedUrl;
     },

@@ -2,6 +2,35 @@ const form = document.querySelector('#drawing-form');
 const locale = /(?:^|\/)(en)(?:\/|$)/.test(globalThis.location?.pathname ?? '') ? 'en' : 'zh';
 const en = locale === 'en';
 const toolPath = en ? '/en/tools/hand-drawn-photo/' : '/zh/tools/hand-drawn-photo/';
+const maxUploadBytes = 20 * 1024 * 1024;
+const maxRequestImageBytes = 3 * 1024 * 1024;
+
+async function prepareUpload(file) {
+  if (file.size <= maxRequestImageBytes) return file;
+  const bitmap = await createImageBitmap(file).catch(() => { throw new Error(en ? 'This photo could not be opened. Try another image.' : '无法读取这张照片，请尝试其他图片。'); });
+  try {
+    if (bitmap.width * bitmap.height > 50_000_000) throw new Error(en ? 'This photo has too many pixels. Please resize it and try again.' : '照片像素过高，请先缩小尺寸后重试。');
+    let scale = Math.min(1, 2048 / Math.max(bitmap.width, bitmap.height));
+    while (scale >= 0.3) {
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error(en ? 'Could not prepare this photo. Please try again.' : '无法处理这张照片，请重试。');
+      context.fillStyle = '#fff';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      for (const quality of [0.88, 0.78, 0.68]) {
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality));
+        if (blob?.size <= maxRequestImageBytes) return new File([blob], 'photo.jpg', { type: 'image/jpeg' });
+      }
+      scale *= 0.8;
+    }
+    throw new Error(en ? 'Could not compress this photo enough. Please choose a smaller image.' : '无法将照片压缩到上传限制内，请选择较小的图片。');
+  } finally {
+    bitmap.close();
+  }
+}
 
 function setText(selector, text) {
   const element = document.querySelector(selector);
@@ -34,7 +63,7 @@ if (en) {
   setText('#drawing-heading', 'Turn a photo into a picture');
   setText('#drawing-studio > p', 'Upload a pet or people-and-pet photo. The default style follows the reference examples: bold black outlines, chibi shapes, and oil-pastel strokes.');
   setText('label[for="drawing-image"]', '1. Upload a photo');
-  setText('#drawing-form > .drawing-help', 'JPG, PNG or WebP, up to 3 MB. During generation, the photo is sent to Alibaba Cloud Bailian for processing.');
+  setText('#drawing-form > .drawing-help', 'JPG, PNG or WebP, up to 20 MB. Larger photos are resized in your browser before the smaller copy is sent to Alibaba Cloud Bailian.');
   const sourcePreview = document.querySelector('#source-preview');
   if (sourcePreview) sourcePreview.alt = 'Uploaded original photo';
   setText('label[for="drawing-style"]', '2. Choose an art style');
@@ -48,11 +77,11 @@ if (en) {
   setText('#generate', 'Generate');
   setText('#drawing-login', 'Sign in ↗');
   setText('#drawing-purchase h3', 'Keep creating');
-  setText('#drawing-purchase > p:first-of-type', 'You have used both free generations. Continue by purchasing generation credits.');
+  setText('#drawing-purchase > p:first-of-type', 'Your free generations are used up. Paid generation is not available yet.');
   setText('#drawing-purchase > a', 'Sign in / Register ↗');
-  setText('#drawing-purchase > p:nth-of-type(2)', 'Purchases are coming soon. No payment is collected yet. After launch, buy credits to keep creating.');
+  setText('#drawing-purchase > p:nth-of-type(2)', 'Paid generations are not available yet. No payment is collected.');
   const purchaseButton = document.querySelector('#drawing-purchase button');
-  if (purchaseButton) purchaseButton.textContent = 'Buy generations (coming soon)';
+  if (purchaseButton) purchaseButton.textContent = 'Paid generations unavailable';
   setText('.drawing-output h3', 'Your hand-drawn artwork');
   setText('#drawing-status', 'Your generated artwork will appear here.');
   setText('.drawing-loading-title', 'Painting your photo…');
@@ -155,8 +184,8 @@ fileInput.addEventListener('change', () => {
   preview.hidden = true;
   const file = fileInput.files[0];
   if (!file) return;
-  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 3 * 1024 * 1024) {
-    status.textContent = en ? 'Please choose a JPG, PNG or WebP image no larger than 3 MB.' : '请选择不超过 3 MB 的 JPG、PNG 或 WebP 图片。';
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > maxUploadBytes) {
+    status.textContent = en ? 'Please choose a JPG, PNG or WebP image no larger than 20 MB.' : '请选择不超过 20 MB 的 JPG、PNG 或 WebP 图片。';
     fileInput.value = '';
     return;
   }
@@ -195,6 +224,8 @@ form.addEventListener('submit', async event => {
         : (en ? 'Please sign in to use the remaining free generation.' : '请先登录，继续使用免费生成额度。');
       return;
     }
+    status.textContent = en ? 'Preparing your photo…' : '正在准备照片……';
+    payload.set('image', await prepareUpload(fileInput.files[0]));
     const response = await fetch('/api/hand-drawn-photo', { method: 'POST', body: payload, credentials: 'same-origin' });
     let data;
     try { data = await response.json(); } catch { throw new Error(en ? 'The server returned an unexpected response. Please try again.' : '服务器响应异常，请先检查调用记录再重试。'); }
@@ -259,12 +290,12 @@ async function importPurchasedPortrait() {
  const response=await fetch('/api/pet-portrait?action=download&scene='+encodeURIComponent(scene),{cache:'no-store'});
  if(!response.ok)throw new Error('download');const blob=await response.blob();
  if(!/^image\/(jpeg|png|webp)$/.test(blob.type))throw new Error('image');
- const file=new File([blob],'pet-with-people-portrait.jpg',{type:blob.type});
- if(file.size>3*1024*1024)throw new Error('size');const transfer=new DataTransfer();transfer.items.add(file);fileInput.files=transfer.files;fileInput.dispatchEvent(new Event('change',{bubbles:true}));
+ const file=new File([blob],'pet-with-me-portrait.jpg',{type:blob.type});
+ if(file.size>maxUploadBytes)throw new Error('size');const transfer=new DataTransfer();transfer.items.add(file);fileInput.files=transfer.files;fileInput.dispatchEvent(new Event('change',{bubbles:true}));
  }catch {if(message)message.textContent=location.pathname.startsWith('/en/')?'Could not import your purchased portrait. Download it from the studio, then upload it here.':'无法导入已购照片，请返回合照工作室下载后再上传。';}
  finally {wait.remove();}
 }
 void importPurchasedPortrait();
 
-const brand=document.querySelector('.wordmark');if(brand){brand.textContent='Pet With People';brand.setAttribute('href','/'+locale);}
-document.title=en?'Pet With People · Hand-drawn artwork':'Pet With People · 宠物手绘';
+const brand=document.querySelector('.wordmark');if(brand){brand.textContent='Pet With Me';brand.setAttribute('href','/'+locale);}
+document.title=en?'Pet With Me · Hand-drawn artwork':'Pet With Me · 宠物手绘';
