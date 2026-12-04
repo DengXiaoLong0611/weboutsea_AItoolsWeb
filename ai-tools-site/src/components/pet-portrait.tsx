@@ -192,26 +192,26 @@ export default function PetPortrait({ locale, mode = 'main' }: { locale: 'en' | 
 
   useEffect(() => () => {
     if (personPreview) URL.revokeObjectURL(personPreview);
+  }, [personPreview]);
+
+  useEffect(() => () => {
     if (petPreview) URL.revokeObjectURL(petPreview);
-  }, [personPreview, petPreview]);
+  }, [petPreview]);
 
   async function setPhoto(role: 'person' | 'pet', file?: File) {
     const setFile = role === 'person' ? setPersonFile : setPetFile;
     const setPreview = role === 'person' ? setPersonPreview : setPetPreview;
-    const oldPreview = role === 'person' ? personPreview : petPreview;
     setPhotoErrors(current => ({ ...current, [role]: '' }));
     setPhotoWarnings(current => ({ ...current, [role]: '' }));
     if (!file) {
       setFile(undefined);
       setPreview('');
-      if (oldPreview) URL.revokeObjectURL(oldPreview);
       return;
     }
     const validation = validatePortraitPhoto(file);
     if (!validation.ok) {
       setFile(undefined);
       setPreview('');
-      if (oldPreview) URL.revokeObjectURL(oldPreview);
       setPhotoErrors(current => ({
         ...current,
         [role]: validation.reason === 'size' ? t.fileSize : t.fileType,
@@ -224,14 +224,12 @@ export default function PetPortrait({ locale, mode = 'main' }: { locale: 'en' | 
       bitmap.close();
       setFile(file);
       setPreview(URL.createObjectURL(file));
-      if (oldPreview) URL.revokeObjectURL(oldPreview);
       if (small < portraitUploadLimits.recommendedPixels) {
         setPhotoWarnings(current => ({ ...current, [role]: t.lowResolution }));
       }
     } catch {
       setFile(undefined);
       setPreview('');
-      if (oldPreview) URL.revokeObjectURL(oldPreview);
       setPhotoErrors(current => ({ ...current, [role]: t.readPhoto }));
     }
   }
@@ -436,19 +434,16 @@ export default function PetPortrait({ locale, mode = 'main' }: { locale: 'en' | 
 
   return <main className="portrait-tool" lang={language}>
     <header className="portrait-nav">
-      <Link href={`/${locale}`}>{t.back}</Link>
-      <Link href={`/${locale}`}>Pet With Me</Link>
-      <Link href={`/${locale}/tools/pet-portrait/looks`}>Looks</Link>
-      <Link href={`/${locale}#how-it-works`}>How it works</Link>
-      <Link href={`/${locale}/tools/pet-portrait/photos`}>Create</Link>
+      <Link className="portrait-brand" href={`/${locale}`}>Pet With Me</Link>
+      <nav className="portrait-nav-links" aria-label={language === 'zh' ? '主导航' : 'Main navigation'}>
+        <Link href={`/${locale}/tools/pet-portrait/looks`}>{t.looksNav}</Link>
+        <Link href={`/${locale}/tools/pet-portrait#how`}>{t.how}</Link>
+        <Link className="portrait-nav-cta" href={`/${locale}/tools/pet-portrait#studio`}>{t.createNav}</Link>
+      </nav>
       <select aria-label="Language" value={language} onChange={event => changeLanguage(event.target.value as PortraitLanguage)}>
         {Object.entries(languages).map(([code, label]) => <option key={code} value={code}>{label}</option>)}
       </select>
     </header>
-    <nav className="portrait-legal" aria-label="Legal">
-      <Link href={`/${locale}/privacy`}>{language === 'zh' ? '隐私政策' : 'Privacy Policy'}</Link>
-      {gallery && <button type="button" disabled={processing} onClick={() => void deleteGallery()}>{language === 'zh' ? '删除我的数据' : 'Delete my data'}</button>}
-    </nav>
     {!!gallery?.paid.length && <section className="portrait-recovery">
       <button type="button" disabled={recoveryBusy} onClick={() => void manageRecovery()}>{t.saveRecovery}</button>
       <button type="button" disabled={recoveryBusy} onClick={() => void manageRecovery(true)}>{t.revokeRecovery}</button>
@@ -491,7 +486,7 @@ export default function PetPortrait({ locale, mode = 'main' }: { locale: 'en' | 
         </figure>
       </div>
     </section>}
-    {mode === 'main' && <section className="portrait-how"><h2>{t.how}</h2><ol>{t.steps.map(step => <li key={step}>{step}</li>)}</ol></section>}
+    {mode === 'main' && <section className="portrait-how" id="how"><h2>{t.how}</h2><ol>{t.steps.map(step => <li key={step}>{step}</li>)}</ol></section>}
     <section className="portrait-studio" id="studio">
       {(!gallery || gallery.scenes.length < previewLimit) && !confirming && <form onSubmit={continueToConfirm}>
         <h2>{t.form}</h2>
@@ -607,6 +602,10 @@ export default function PetPortrait({ locale, mode = 'main' }: { locale: 'en' | 
     <section className="portrait-keepsakes"><h2>{language === 'zh' ? '把陪伴继续珍藏' : 'Make a little more of the moment'}</h2><p>{language === 'zh' ? '购买的合照可以继续做手绘或相框；也可以直接上传自己的照片，独立使用这些服务。' : 'Use your purchased portrait, or upload your own photo to either service.'}</p>
       <div className="portrait-order-buttons"><Link className="portrait-button secondary" href={`/${locale}/tools/hand-drawn-photo/`}>{language === 'zh' ? '宠物 AI 手绘' : 'AI hand-drawn artwork'}</Link><Link className="portrait-button secondary" href={`/${locale}/tools/pet-photo/`}>{language === 'zh' ? '相框与相册 / PDF' : 'Frames & albums / PDF'}</Link></div>
     </section>
+    <nav className="portrait-legal" aria-label="Legal">
+      <Link href={`/${locale}/privacy`}>{language === 'zh' ? '隐私政策' : 'Privacy Policy'}</Link>
+      {gallery && <button type="button" disabled={processing} onClick={() => void deleteGallery()}>{language === 'zh' ? '删除我的数据' : 'Delete my data'}</button>}
+    </nav>
     <dialog ref={dialog} className={modal?.print ? 'portrait-dialog portrait-print' : 'portrait-dialog'} onClose={() => setModal(undefined)} onClick={event => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
       {modal && <div><header><h2>{name(modal.scene)}</h2><button type="button" onClick={() => dialog.current?.close()}>{t.close}</button></header>
         {/* eslint-disable-next-line @next/next/no-img-element */}
