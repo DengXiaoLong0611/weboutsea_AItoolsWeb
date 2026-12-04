@@ -2,6 +2,7 @@ import { handleDrawingRequest, createDrawingGate } from '@/lib/pet-photo/server'
 import { editPetPhoto, getBailianConfig } from '@/lib/pet-photo/bailian';
 import { supabaseServer } from '@/lib/supabase/server';
 import { drawingCredits } from '@/lib/pet-photo/credit-store';
+import { screenGenerationPrompt } from '@/lib/creem/moderation';
 
 export const maxDuration = 240;
 const gate = createDrawingGate();
@@ -44,6 +45,7 @@ export async function POST(request: Request) {
   } catch { return Response.json({ error: '账户或额度服务暂不可用，请稍后重试。' }, { status: 503, headers: { 'Cache-Control': 'no-store' } }); }
   const response = await handleDrawingRequest(request, {
     gate,
+    moderate: async prompt => (await screenGenerationPrompt(prompt, `hand-drawn:${crypto.randomUUID()}`)).allowed,
     quota: () => credits.acquire(visitor.id, user),
     configured: () => { try { getBailianConfig(); return true; } catch { return false; } },
     generate: input => editPetPhoto(input),

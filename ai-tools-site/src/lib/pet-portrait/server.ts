@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import sharp from 'sharp';
 import { createHash, createHmac, timingSafeEqual, randomUUID, randomBytes } from 'node:crypto';
 import { BailianRejectedError, editPetPhoto, getBailianConfig } from '../pet-photo/bailian';
+import { screenGenerationPrompt } from '../creem/moderation';
 import { createVisitorIdentity } from '../pet-photo/credits';
 import { supabaseFetch } from '../supabase/transport';
 import { isScene, portraitPrompt, priceInCents, referenceRoles, scenes, type Scene } from './catalog';
@@ -159,12 +160,18 @@ function createPortraitStore(token?: string, workerVisitor?: string) {
       try {
         if (!isScene(job.scene)) throw new PortraitError('selection', 400);
         if (!sourceUrl) {
+          const prompt = job.prompt || portraitPrompt(job.scene);
+          const moderation = await screenGenerationPrompt(prompt, `pet-portrait:${job.id}`).catch(() => {
+            console.error('Portrait content moderation unavailable', { jobId });
+            throw new PortraitError('moderationUnavailable', 503);
+          });
+          if (!moderation.allowed) throw new PortraitError('moderationBlocked', 422);
           const downloads = await Promise.all(referenceRoles(job.scene).map(async name => {
             const downloaded = await bucket.download(`drafts/${visitor.id}/${job.id}-${name}.jpg`);
             if (downloaded.error) throw new PortraitError('references', 502);
             return `data:image/jpeg;base64,${Buffer.from(await downloaded.data.arrayBuffer()).toString('base64')}`;
           }));
-          const generated = await editPetPhoto({ images: downloads, prompt: job.prompt || portraitPrompt(job.scene) },
+          const generated = await editPetPhoto({ images: downloads, prompt },
             { ...config, model: job.model || config.model });
           sourceUrl = generated.images[0];
           const saved = await db.from('pet_portrait_jobs').update({
@@ -202,7 +209,9 @@ function createPortraitStore(token?: string, workerVisitor?: string) {
         return this.job(jobId);
       } catch (cause) {
         const errorCode = cause instanceof BailianRejectedError ? 'provider_rejected'
-          : savedSource ? 'delivery' : cause instanceof PortraitError && cause.code === 'references' ? 'references' : 'generation_unknown';
+          : savedSource ? 'delivery'
+          : cause instanceof PortraitError && ['references', 'moderationBlocked', 'moderationUnavailable'].includes(cause.code)
+            ? cause.code : 'generation_unknown';
         await db.from('pet_portrait_jobs').update({
           status: 'failed',
           error_code: errorCode,

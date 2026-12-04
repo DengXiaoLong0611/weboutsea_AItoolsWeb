@@ -10,6 +10,7 @@ type Dependencies = {
   getUser: () => Promise<string | null>;
   configured: () => boolean;
   gate: Gate;
+  moderate?: (prompt: string) => Promise<boolean>;
   generate: (input: { images: string[]; prompt: string }) => Promise<Generated>;
   trial?: () => Promise<TrialResult>;
   quota?: () => Promise<CreditReservation>;
@@ -80,6 +81,13 @@ export async function handleDrawingRequest(request: Request, deps: Dependencies)
   } catch (e) {
     return e instanceof Error && e.message === 'large' ? error('照片不能超过 3 MB，请压缩后上传。', 413) : error('请上传有效的 JPG、PNG 或 WebP 照片，并选择画风。', 400);
   }
+  const prompt = drawingPrompt(style);
+  try {
+    if (deps.moderate && !(await deps.moderate(prompt))) return error('本次请求未通过内容审核。', 422);
+  } catch {
+    console.error('Drawing content moderation unavailable');
+    return error('内容审核暂不可用，请稍后重试。', 503);
+  }
   let release: (() => void | Promise<void>) | null;
   let reservation: CreditReservation | undefined;
   if (deps.quota) {
@@ -102,7 +110,7 @@ export async function handleDrawingRequest(request: Request, deps: Dependencies)
   if (!release) return error('已有图片正在生成，或今日 3 次生成额度已用完（UTC 零点重置）。', 429);
   let outcome: boolean | undefined;
   try {
-    const result = await deps.generate({ images: [image], prompt: drawingPrompt(style) });
+    const result = await deps.generate({ images: [image], prompt });
     const url = new URL(result.images[0]);
     if (url.protocol !== 'https:' || url.username || url.password) throw new Error('invalid result');
     outcome = true;
