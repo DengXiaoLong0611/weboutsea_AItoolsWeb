@@ -21,6 +21,7 @@ export async function screenGenerationPrompt(prompt: string, generationId: strin
     throw new Error('Invalid Creem moderation response');
   }
 
-  console.info('Creem moderation decision', { generationId, moderationId: result.id, decision: result.decision, mode: live ? 'live' : 'test' });
+  const log = { generationId, moderationId: result.id, decision: result.decision, mode: live ? 'live' : 'test' };
+  console.info(`Creem moderation decision ${JSON.stringify(log)}`);
   return { allowed: result.decision === 'allow', moderationId: result.id as string };
 }
