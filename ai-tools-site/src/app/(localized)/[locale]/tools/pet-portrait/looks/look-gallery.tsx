@@ -2,6 +2,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import type { PortraitCategory, PortraitSubjects, Scene } from '@/lib/pet-portrait/catalog';
 import './looks.css';
@@ -46,6 +47,9 @@ const labels = {
 };
 
 export default function LookGallery({ locale, looks }: { locale: 'en' | 'zh'; looks: Look[] }) {
+  const requested = useSearchParams().get('lang');
+  const language = locale === 'en' && (requested === 'es' || requested === 'fr') ? requested : '';
+  const languageQuery = language ? '?lang=' + language : '';
   const [category, setCategory] = useState<CategoryFilter>('all');
   const [subjects, setSubjects] = useState<SubjectFilter>('all');
   const copy = labels[locale];
@@ -57,10 +61,10 @@ export default function LookGallery({ locale, looks }: { locale: 'en' | 'zh'; lo
   return (
     <main className="look-gallery" lang={locale}>
       <header className="look-gallery-header">
-        <Link href={`/${locale}/tools/pet-portrait`} className="look-gallery-back">
+        <Link href={`/${locale}/tools/pet-portrait${languageQuery}`} className="look-gallery-back">
           {locale === 'zh' ? '← 返回合照工作室' : '← Back to studio'}
         </Link>
-        <nav><Link href={`/${locale}`}>Pet With Me</Link> · <Link href={`/${locale}#how-it-works`}>How it works</Link> · <Link href={`/${locale}/tools/pet-portrait/photos`}>Create ↗</Link></nav><p className="look-gallery-eyebrow">PET WITH ME · PORTRAIT LOOKS</p>
+        <nav><Link href={`/${locale}${languageQuery}`}>Pet With Me</Link> · <Link href={`/${locale}${languageQuery}#how-it-works`}>How it works</Link> · <Link href={`/${locale}/tools/pet-portrait/photos${languageQuery}`}>Create ↗</Link></nav><p className="look-gallery-eyebrow">PET WITH ME · PORTRAIT LOOKS</p>
         <h1>{locale === 'zh' ? '找到你喜欢的那一幕' : 'Find your favorite scene'}</h1>
         <p className="look-gallery-intro">
           {locale === 'zh'
@@ -111,7 +115,7 @@ export default function LookGallery({ locale, looks }: { locale: 'en' | 'zh'; lo
         {filtered.map((look, index) => (
           <Link
             className="look-card"
-            href={`/${locale}/tools/pet-portrait/photos?look=${encodeURIComponent(look.id)}`}
+            href={`/${locale}/tools/pet-portrait/photos?look=${encodeURIComponent(look.id)}${language ? '&lang=' + language : ''}`}
             key={look.id}
           >
             <div className="look-card-image">

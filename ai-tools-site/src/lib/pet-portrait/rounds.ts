@@ -29,13 +29,28 @@ export async function roundContext(current:string,rootToken?:string) {
   const userId=user?.data.user?.id;
   return {db,root,owner:userId?`u:${userId}`:`v:${root}`,signedIn:!!userId};
 }
-export async function roundStatus(current:string,rootToken?:string) {
+export async function roundStatus(current:string,rootToken?:string,creditMode=false) {
  const ctx=await roundContext(current,rootToken);
  const [{data,error},{data:rounds,error:roundError}]=await Promise.all([
- ctx.db.from('portrait_wallets').select('credits').in('owner',[ctx.owner,`v:${ctx.root}`]),
+ creditMode ? Promise.resolve({data:[],error:null}) : ctx.db.from('portrait_wallets').select('credits').in('owner',[ctx.owner,`v:${ctx.root}`]),
  ctx.db.from('portrait_rounds').select('id,created_at').eq('root',ctx.root).order('created_at',{ascending:true})]);
  if(error||roundError)throw new PortraitError('unavailable',503);
  return {credits:(data??[]).reduce((sum,row)=>sum+row.credits,0),signedIn:ctx.signedIn,current,rounds:[ctx.root,...(rounds??[]).map(r=>r.id)]};
+}
+export async function startCreditRound(current: string, userId: string) {
+  const ctx = await roundContext(current);
+  const owner = `u:${userId}`;
+  if (ctx.owner !== owner) throw new PortraitError('missing', 403);
+  const wallet = await ctx.db.from('portrait_wallets').upsert({ owner }, { onConflict: 'owner', ignoreDuplicates: true });
+  if (wallet.error) throw new PortraitError('unavailable', 503);
+  const next = await ctx.db.from('portrait_rounds').upsert(
+    { id: randomUUID(), root: ctx.root, previous: current, owner },
+    { onConflict: 'previous', ignoreDuplicates: true },
+  );
+  if (next.error) throw new PortraitError('unavailable', 503);
+  const { data, error } = await ctx.db.from('portrait_rounds').select('id').eq('root', ctx.root).eq('previous', current).single();
+  if (error || !data) throw new PortraitError('unavailable', 503);
+  return { token: galleryToken(data.id), root: galleryToken(ctx.root) };
 }
 export async function startRound(current:string,rootToken?:string) {
  const ctx=await roundContext(current,rootToken);

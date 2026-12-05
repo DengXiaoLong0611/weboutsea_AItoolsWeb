@@ -2,6 +2,7 @@ import { after, NextRequest, NextResponse } from 'next/server';
 import { readLimitedBody, PortraitBodyError } from '@/lib/pet-portrait/http';
 import { supabaseServer } from '@/lib/supabase/server';
 import { isScene } from '@/lib/pet-portrait/catalog';
+import { authorizeGeneration, GenerationCreditsError, generationCreditsEnabled, generationUser } from '@/lib/creem/generation-credits';
 import { checkout, checkoutEnabled, PortraitError, portraitStore, visitorCookie, restorePortraitGallery } from '@/lib/pet-portrait/server';
 
 export const maxDuration = 240;
@@ -9,6 +10,7 @@ const headers = { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options'
 const json = (data: unknown, status = 200) => NextResponse.json(data, { status, headers });
 function fail(error: unknown) {
   if (error instanceof PortraitBodyError) return json({ error: 'files' }, 413);
+  if (error instanceof GenerationCreditsError) return json({ error: error.code }, error.status);
   return error instanceof PortraitError ? json({ error: error.code }, error.status) : json({ error: 'unavailable' }, 503);
 }
 
@@ -16,7 +18,7 @@ function fail(error: unknown) {
 async function portraitPurchases(store: ReturnType<typeof portraitStore>, checkout?: string | null) {
  const auth=await supabaseServer();const result=await auth?.auth.getUser();
  if(result?.data.user?.app_metadata?.portrait_admin===true)return store.gallery();
- return store.purchases(checkout);
+ return store.purchases(checkout,result?.data.user?.id);
 }
 
 export async function GET(request: NextRequest) {
@@ -47,7 +49,7 @@ export async function GET(request: NextRequest) {
     ]);
     const mailbox = process.env.PET_PORTRAIT_PRINT_EMAIL?.trim();
     const printEmail = mailbox && /^[\w.+-]+@[\w.-]+\.[a-z]{2,}$/i.test(mailbox) ? mailbox : null;
-    const response = json({ scenes, paid, checkout: checkoutEnabled(), printEmail });
+    const response = json({ scenes, paid, checkout: checkoutEnabled(), printEmail, creditMode: generationCreditsEnabled() });
     if (token !== store.visitor.token) response.cookies.set(visitorCookie, store.visitor.token, {
       httpOnly: true, secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax', path: '/', maxAge: 60 * 60 * 24 * 365,
@@ -99,7 +101,10 @@ export async function POST(request: NextRequest) {
     if (request.nextUrl.searchParams.get('action') === 'job') {
       const idempotencyKey = request.headers.get('idempotency-key');
       if (!idempotencyKey) throw new PortraitError('selection', 400);
-      const job = await store.createJob(scene, form, idempotencyKey);
+      const user = generationCreditsEnabled() ? await generationUser() : null;
+      const job = await store.createJob(scene, form, idempotencyKey, user
+        ? (prompt, reference) => authorizeGeneration(user, prompt, reference)
+        : undefined);
       if (job.status === 'queued') after(() => store.processJob(job.id));
       return json({ job });
     }

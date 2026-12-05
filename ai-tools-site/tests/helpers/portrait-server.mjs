@@ -29,6 +29,11 @@ export function loadPortraitServer(db, overrides = {}) {
       };
       if (name === '../pet-photo/credits') return { createVisitorIdentity: () => () => ({ id: '11111111-1111-4111-8111-111111111111', token: 'test-token' }) };
       if (name === '../creem/moderation') return { screenGenerationPrompt: overrides.moderate || (async () => ({ allowed: true })) };
+      if (name === '../creem/generation-credits') return {
+        GenerationCreditsError: class extends Error {},
+        generationCreditsEnabled: () => false,
+        ...overrides.generationCredits,
+      };
       if (name === '../supabase/transport') return { supabaseFetch: () => {} };
       if (name === './catalog') return catalog;
       if (overrides.modules?.[name]) return overrides.modules[name];

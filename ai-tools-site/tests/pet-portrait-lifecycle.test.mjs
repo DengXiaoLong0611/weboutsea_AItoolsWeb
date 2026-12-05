@@ -43,6 +43,27 @@ test('unknown provider outcomes are not retried as if no charge occurred', async
   await assert.rejects(loadPortraitServer(db).portraitStore('test-token').retryJob('job-1'));
 });
 
+test('paid portrait persists the debit before model generation and reverses it on failure', async () => {
+  const credit = { walletId: 'cca_test', moderationId: 'mod_test' };
+  const job = { id: 'job-1', visitor, scene: 'studio', status: 'processing', retry_count: 0, prompt: 'saved prompt', parameters: { generationCredits: credit } };
+  const steps = [];
+  const db = {
+    storage: { from: () => ({ download: async () => ({ data: new Blob(['reference']), error: null }) }) },
+    from: () => rowsQuery([{ ...job }], value => Object.assign(job, value)),
+    rpc: async () => ({ data: [{ ...job }], error: null }),
+  };
+  const store = loadPortraitServer(db, {
+    generate: async () => { steps.push('generate'); assert.equal(job.parameters.creditDebitId, 'cct_test'); throw new Error('provider failed'); },
+    generationCredits: {
+      debitGeneration: async authorization => { assert.equal(authorization, credit); steps.push('debit'); return 'cct_test'; },
+      reverseGeneration: async (walletId, transactionId) => { steps.push('reverse'); assert.equal(walletId, 'cca_test'); assert.equal(transactionId, 'cct_test'); },
+    },
+  }).portraitStore('test-token');
+  const result = await store.processJob(job.id);
+  assert.equal(result.errorCode, 'generationFailed');
+  assert.deepEqual(steps, ['debit', 'generate', 'reverse']);
+});
+
 test('storage deletion failures are reported instead of claiming the data was removed', async () => {
   const db = { storage: { from: () => ({ list: async () => ({ data: [{ name: 'studio-full.jpg' }], error: null }),
     remove: async () => ({ error: { message: 'storage down' } }) }) }, from: () => rowsQuery([]),

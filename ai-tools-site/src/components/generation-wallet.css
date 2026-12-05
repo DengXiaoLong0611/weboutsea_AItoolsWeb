@@ -1,0 +1,53 @@
+.generation-account-link {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  white-space: nowrap;
+}
+
+.generation-account-link .generation-credit-badge {
+  padding: .22rem .55rem;
+  border-radius: 999px;
+  background: #e1eee8;
+  color: #1b584d;
+  font: 650 .8rem/1.25 system-ui, sans-serif;
+}
+
+.portrait-nav-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: .65rem;
+}
+
+.generation-wallet {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem 1.25rem;
+  margin: 0 0 1.25rem;
+  padding: .85rem 1rem;
+  border: 1px solid #cbded4;
+  border-radius: .75rem;
+  background: #eaf2ed;
+  color: #173f37;
+}
+
+.generation-wallet-summary { display: grid; gap: .2rem; }
+.generation-wallet-summary strong { font-size: 1.05rem; }
+.generation-wallet-summary small { color: #49615a; }
+.generation-wallet-error { flex-basis: 100%; margin: 0; color: #912c26; }
+
+.generation-wallet .portrait-button {
+  min-height: 2.6rem;
+  padding: .55rem .85rem;
+  border: 1px solid #225c52;
+  border-radius: .5rem;
+  background: #225c52;
+  color: #fff;
+  cursor: pointer;
+}
+
+.generation-wallet .portrait-button:disabled { opacity: .65; cursor: default; }

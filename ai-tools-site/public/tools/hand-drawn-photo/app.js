@@ -151,6 +151,23 @@ let previewUrl;
 let resultUrl;
 let downloadFallback = false;
 let checkingAllowance;
+const buyCredits = purchase.querySelector('button');
+buyCredits?.addEventListener('click', async () => {
+  buyCredits.disabled = true;
+  allowanceText.textContent = en ? 'Opening checkout…' : '正在打开结账…';
+  try {
+    const response = await fetch('/api/generation-credits', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ locale, tool: 'hand-drawn-photo' }),
+    });
+    if (!response.ok) throw new Error();
+    const { url } = await response.json();
+    globalThis.location.assign(url);
+  } catch {
+    allowanceText.textContent = en ? 'Could not open checkout.' : '暂时无法打开结账。';
+    buyCredits.disabled = false;
+  }
+});
 
 function refreshAllowance() {
   // Share an in-flight check so two tabs of UI events do not mint two cookies.
@@ -158,6 +175,23 @@ function refreshAllowance() {
     .then(async response => {
         if (!response.ok) throw new Error(en ? 'The allowance service is temporarily unavailable. Please try again.' : '额度服务暂不可用，请稍后再试。');
       const info = await response.json();
+      if (info.wallet) {
+        setText('.intro div p:last-of-type', en ? 'Each illustration uses 1 generation credit.' : '每次手绘生成使用 1 点。');
+        setText('#drawing-form > .drawing-help:last-of-type', en ? 'If generation fails, the service attempts to return the credit.' : '生成失败时，系统会尝试退回点数。');
+        login.hidden = info.signedIn;
+        login.href = '/auth/login?next=%2Ftools%2Fhand-drawn-photo%2F';
+        purchase.hidden = !info.signedIn;
+        purchase.querySelector('a')?.setAttribute('hidden', '');
+        purchase.querySelectorAll('p').forEach(paragraph => { paragraph.hidden = true; });
+        if (buyCredits) {
+          buyCredits.disabled = false;
+          buyCredits.textContent = en ? 'Buy generation credits' : '购买生成点数';
+        }
+        allowanceText.textContent = info.signedIn
+          ? (en ? `${info.paidRemaining} credits · 1 per generation` : `剩余 ${info.paidRemaining} 点 · 每次生成扣 1 点`)
+          : (en ? 'Sign in to use generation credits.' : '登录后即可使用生成点数。');
+        return info;
+      }
       login.hidden = info.signedIn || info.freeRemaining > 0;
       purchase.hidden = !info.signedIn || info.freeRemaining > 0 || info.paidRemaining > 0;
       allowanceText.textContent = en
@@ -219,6 +253,12 @@ form.addEventListener('submit', async event => {
     const info = await refreshAllowance();
     if (info.busy) throw new Error(en ? 'An image is already being generated. Please wait for it to finish.' : '已有图片正在生成，请等待完成。');
     if (info.freeRemaining + info.paidRemaining === 0) {
+      if (info.wallet) {
+        status.textContent = info.signedIn
+          ? (en ? 'Buy credits to generate an image.' : '请先购买点数。')
+          : (en ? 'Sign in to generate an image.' : '请先登录。');
+        return;
+      }
       status.textContent = info.signedIn
         ? (en ? 'Free credits are used up. Purchases are not available yet.' : '免费额度已用完，购买功能尚未开放，目前暂不收款。')
         : (en ? 'Please sign in to use the remaining free generation.' : '请先登录，继续使用免费生成额度。');
@@ -230,7 +270,7 @@ form.addEventListener('submit', async event => {
     let data;
     try { data = await response.json(); } catch { throw new Error(en ? 'The server returned an unexpected response. Please try again.' : '服务器响应异常，请先检查调用记录再重试。'); }
     if (response.status === 401) login.hidden = false;
-    if (response.status === 402) purchase.hidden = false;
+    if (response.status === 402 && !info.wallet) purchase.hidden = false;
     if (!response.ok) throw new Error(en ? (data.error || 'Generation failed. Please try again.') : (data.error || '生成失败，请稍后再试。'));
     const url = new URL(data.image);
     if (url.protocol !== 'https:') throw new Error(en ? 'The generated image URL is invalid.' : '返回的图片地址无效。');

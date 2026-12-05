@@ -128,7 +128,7 @@ export const contentByLocale: Record<Locale, LocaleContent> = {
         name: "AI Hand-drawn Photos",
         stage: "in_build",
         value: "Explore warm oil-pastel portraits of pets and their people.",
-        summary: "Try two illustrations without an account. Sign-in and purchase are required afterward; payments are coming soon.",
+        summary: "Turn a pet photo into an illustration. Check the studio for your available generation credits.",
         tags: ["Illustration", "Photo comparison", "Preview"],
       },
       {

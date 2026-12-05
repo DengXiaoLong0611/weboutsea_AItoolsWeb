@@ -4,6 +4,7 @@ import sharp from 'sharp';
 import { createHash, createHmac, timingSafeEqual, randomUUID, randomBytes } from 'node:crypto';
 import { BailianRejectedError, editPetPhoto, getBailianConfig } from '../pet-photo/bailian';
 import { screenGenerationPrompt } from '../creem/moderation';
+import { debitGeneration, GenerationCreditsError, generationCreditsEnabled, reverseGeneration, type GenerationAuthorization } from '../creem/generation-credits';
 import { createVisitorIdentity } from '../pet-photo/credits';
 import { supabaseFetch } from '../supabase/transport';
 import { isScene, portraitPrompt, priceInCents, referenceRoles, scenes, type Scene } from './catalog';
@@ -55,7 +56,7 @@ function createPortraitStore(token?: string, workerVisitor?: string) {
         return isScene(scene) ? [scene] : [];
       });
     },
-    async purchases(sessionId?: string | null) {
+    async purchases(sessionId?: string | null, userId?: string) {
       if (sessionId) {
         if (checkoutId(sessionId)) {
           const session = await paymentSession(sessionId);
@@ -65,7 +66,16 @@ function createPortraitStore(token?: string, workerVisitor?: string) {
       }
       const { data, error } = await db.rpc('paid_pet_portrait_scenes', { p_visitor: visitor.id });
       if (error) throw new PortraitError('paymentUnavailable', 503);
-      return [...new Set<Scene>((data ?? []).flatMap((row: { scene: unknown }) => isScene(row.scene) ? [row.scene] : []))];
+      const paid = (data ?? []).flatMap((row: { scene: unknown }) => isScene(row.scene) ? [row.scene] : []);
+      if (userId) {
+        const generated = await db.from('pet_portrait_jobs').select('scene,parameters')
+          .eq('visitor', visitor.id).eq('status', 'completed').eq('parameters->generationCredits->>userId', userId);
+        if (generated.error) throw new PortraitError('paymentUnavailable', 503);
+        for (const job of generated.data ?? []) {
+          if (isScene(job.scene) && /^cct_[A-Za-z0-9]+$/.test(job.parameters?.creditDebitId ?? '')) paid.push(job.scene);
+        }
+      }
+      return [...new Set<Scene>(paid)];
     },
     async preview(scene: Scene) {
       const { data, error } = await bucket.download(path(scene, 'preview'));
@@ -111,17 +121,20 @@ function createPortraitStore(token?: string, workerVisitor?: string) {
         canRetry: safeRetry(data),
       } as PortraitJob;
     },
-    async createJob(scene: Scene, files: FormData, idempotencyKey: string) {
+    async createJob(scene: Scene, files: FormData, idempotencyKey: string,
+      authorize?: (prompt: string, reference: string) => Promise<GenerationAuthorization>) {
       if (!/^[A-Za-z0-9._:-]{8,128}$/.test(idempotencyKey)) throw new PortraitError('selection', 400);
       const images = await Promise.all(referenceRoles(scene).map(name => normalize(files.get(name))));
       const referenceKey = createHash('sha256').update(images.join('\n')).digest('hex');
       const retention = Number(process.env.PET_PORTRAIT_RETENTION_DAYS ?? 30);
       const expires = new Date(Date.now() + (Number.isSafeInteger(retention) && retention > 0 ? retention : 30) * 86400_000).toISOString();
       const id = randomUUID();
+      const prompt = portraitPrompt(scene);
+      const authorization = await authorize?.(prompt, `pet-portrait:${id}`);
       const { data, error } = await db.rpc('create_pet_portrait_job', {
         p_id: id, p_visitor: visitor.id, p_scene: scene, p_key: idempotencyKey, p_reference: referenceKey,
-        p_prompt: portraitPrompt(scene), p_version: scenes[scene].version, p_model: config.model,
-        p_parameters: { n: 1, prompt_extend: false, watermark: false }, p_expires: expires, p_daily_limit: dailyLimit,
+        p_prompt: prompt, p_version: scenes[scene].version, p_model: config.model,
+        p_parameters: { n: 1, prompt_extend: false, watermark: false, generationCredits: authorization }, p_expires: expires, p_daily_limit: dailyLimit,
       });
       if (error) throw new PortraitError('unavailable', 503);
       const job = data?.[0];
@@ -157,20 +170,32 @@ function createPortraitStore(token?: string, workerVisitor?: string) {
       if (!job) return this.job(jobId);
       let sourceUrl = job.provider_image_url as string | undefined;
       let savedSource = Boolean(sourceUrl);
+      const credit = job.parameters?.generationCredits as GenerationAuthorization | undefined;
+      let debitId: string | undefined;
       try {
         if (!isScene(job.scene)) throw new PortraitError('selection', 400);
         if (!sourceUrl) {
           const prompt = job.prompt || portraitPrompt(job.scene);
-          const moderation = await screenGenerationPrompt(prompt, `pet-portrait:${job.id}`).catch(() => {
-            console.error('Portrait content moderation unavailable', { jobId });
-            throw new PortraitError('moderationUnavailable', 503);
-          });
-          if (!moderation.allowed) throw new PortraitError('moderationBlocked', 422);
+          if (!credit) {
+            if (generationCreditsEnabled()) throw new GenerationCreditsError('creditsRequired', 402);
+            const moderation = await screenGenerationPrompt(prompt, `pet-portrait:${job.id}`).catch(() => {
+              console.error('Portrait content moderation unavailable', { jobId });
+              throw new PortraitError('moderationUnavailable', 503);
+            });
+            if (!moderation.allowed) throw new PortraitError('moderationBlocked', 422);
+          }
           const downloads = await Promise.all(referenceRoles(job.scene).map(async name => {
             const downloaded = await bucket.download(`drafts/${visitor.id}/${job.id}-${name}.jpg`);
             if (downloaded.error) throw new PortraitError('references', 502);
             return `data:image/jpeg;base64,${Buffer.from(await downloaded.data.arrayBuffer()).toString('base64')}`;
           }));
+          if (credit) {
+            debitId = await debitGeneration(credit, `pet-portrait:${job.id}`);
+            const debitSaved = await db.from('pet_portrait_jobs').update({
+              parameters: { ...job.parameters, creditDebitId: debitId },
+            }).eq('id', jobId).eq('visitor', visitor.id).eq('status', 'processing').select('id');
+            if (debitSaved.error || !debitSaved.data?.length) throw new PortraitError('storage', 502);
+          }
           const generated = await editPetPhoto({ images: downloads, prompt },
             { ...config, model: job.model || config.model });
           sourceUrl = generated.images[0];
@@ -208,7 +233,18 @@ function createPortraitStore(token?: string, workerVisitor?: string) {
         await bucket.remove(referenceRoles(job.scene as Scene).map(name => `drafts/${visitor.id}/${job.id}-${name}.jpg`));
         return this.job(jobId);
       } catch (cause) {
-        const errorCode = cause instanceof BailianRejectedError ? 'provider_rejected'
+        let refundFailed = false;
+        if (credit && debitId && !sourceUrl) {
+          try { await reverseGeneration(credit.walletId, debitId); }
+          catch {
+            refundFailed = true;
+            console.error(`Portrait credit reversal pending ${JSON.stringify({ jobId, walletId: credit.walletId, transactionId: debitId })}`);
+          }
+        }
+        const errorCode = refundFailed ? 'creditReversalPending'
+          : cause instanceof GenerationCreditsError ? cause.code
+          : credit && debitId && !sourceUrl ? 'generationFailed'
+          : cause instanceof BailianRejectedError ? 'provider_rejected'
           : savedSource ? 'delivery'
           : cause instanceof PortraitError && ['references', 'moderationBlocked', 'moderationUnavailable'].includes(cause.code)
             ? cause.code : 'generation_unknown';

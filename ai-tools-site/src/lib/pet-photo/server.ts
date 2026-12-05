@@ -11,6 +11,7 @@ type Dependencies = {
   configured: () => boolean;
   gate: Gate;
   moderate?: (prompt: string) => Promise<boolean>;
+  paid?: boolean;
   generate: (input: { images: string[]; prompt: string }) => Promise<Generated>;
   trial?: () => Promise<TrialResult>;
   quota?: () => Promise<CreditReservation>;
@@ -84,7 +85,10 @@ export async function handleDrawingRequest(request: Request, deps: Dependencies)
   const prompt = drawingPrompt(style);
   try {
     if (deps.moderate && !(await deps.moderate(prompt))) return error('本次请求未通过内容审核。', 422);
-  } catch {
+  } catch (cause) {
+    const status = cause && typeof cause === 'object' && 'status' in cause ? cause.status : undefined;
+    if (deps.paid && status === 402) return error('生成点数不足，请先购买点数。', 402);
+    if (deps.paid && status === 422) return error('本次请求未通过内容审核。', 422);
     console.error('Drawing content moderation unavailable');
     return error('内容审核暂不可用，请稍后重试。', 503);
   }
@@ -93,7 +97,7 @@ export async function handleDrawingRequest(request: Request, deps: Dependencies)
   if (deps.quota) {
     try { reservation = await deps.quota(); } catch { return error('额度服务暂不可用，请稍后重试。', 503); }
     if (reservation.reason === 'login') return error('免登录体验已用完，请登录后查看剩余免费额度。', 401);
-    if (reservation.reason === 'payment') return error('免费额度已用完，需要购买生成次数。购买功能尚未开放，目前暂不收款。', 402);
+    if (reservation.reason === 'payment') return error(deps.paid ? '生成点数不足，请先购买点数。' : '免费额度已用完，需要购买生成次数。购买功能尚未开放，目前暂不收款。', 402);
     if (reservation.reason === 'busy') return error('已有图片正在生成，请等待完成。', 429);
     if (reservation.reason === 'unavailable') return error('额度服务暂不可用，或今日免费体验人数已达上限，请稍后重试。', 503);
     release = () => {};
@@ -116,6 +120,10 @@ export async function handleDrawingRequest(request: Request, deps: Dependencies)
     outcome = true;
     return Response.json({ image: url.href, requestId: result.requestId }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (cause) {
+    if (deps.paid) {
+      outcome = false;
+      return error('生成未完成，系统会尝试退还点数。请刷新余额后再试。', 502);
+    }
     if (cause instanceof BailianRejectedError) {
       outcome = false;
       return error('模型未接受本次生成，系统会尝试退还额度，请稍后查看剩余次数。', 502);

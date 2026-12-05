@@ -1,0 +1,78 @@
+.account-screen {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 2rem 1rem;
+  background: #f3f6f3;
+  color: #203632;
+}
+
+.account-panel { width: min(100%, 29rem); }
+
+.account-back, .account-links a {
+  color: #225c52;
+  font-size: .9rem;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.account-card {
+  margin-top: 1.25rem;
+  padding: clamp(1.25rem, 5vw, 2.25rem);
+  border: 1px solid #d7e2da;
+  border-radius: 1.25rem;
+  background: #fff;
+  box-shadow: 0 14px 40px #20363212;
+}
+
+.account-card h1 {
+  margin: 0;
+  font-size: clamp(1.55rem, 5vw, 2rem);
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.account-description { margin: .65rem 0 0; color: #51645e; }
+.account-form { display: grid; gap: 1rem; margin-top: 1.5rem; }
+.account-form label { display: grid; gap: .4rem; font-weight: 550; }
+
+.account-form input:not([type="hidden"]) {
+  box-sizing: border-box;
+  width: 100%;
+  padding: .7rem .85rem;
+  border: 1px solid #81978d;
+  border-radius: .6rem;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+.account-form button {
+  min-height: 2.75rem;
+  border: 0;
+  border-radius: .6rem;
+  background: #225c52;
+  color: #fff;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.account-form button:hover { background: #184b42; }
+.account-form button:disabled { opacity: .65; cursor: wait; }
+.account-screen :focus-visible { outline: 2px solid #225c52; outline-offset: 3px; }
+.account-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .75rem; }
+.account-card [role="alert"] { color: #9a3027; }
+.account-card [role="status"] { color: #225c52; }
+
+.account-dashboard { width: min(100%, 55rem); }
+.account-dashboard h2 { margin: 0 0 .7rem; font-size: 1.25rem; font-weight: 650; }
+.account-dashboard .account-description { overflow-wrap: anywhere; }
+.account-actions { margin-top: 1rem; }
+.account-actions button { color: #225c52; cursor: pointer; text-decoration: underline; }
+.account-payments, .account-gallery { padding: 0; list-style: none; }
+.account-payments li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; padding: .65rem 0; border-bottom: 1px solid #d7e2da; }
+.account-gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: 1rem; margin: 1rem 0; }
+.account-gallery li { display: grid; gap: .35rem; align-content: start; }
+.account-gallery img { width: 100%; max-width: 15rem; height: auto; border-radius: .6rem; }
+.account-gallery a { color: #225c52; text-decoration: underline; }

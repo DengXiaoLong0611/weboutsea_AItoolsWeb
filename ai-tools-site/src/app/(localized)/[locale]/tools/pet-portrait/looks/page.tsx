@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import { isLocale } from '@/lib/i18n';
 import { sceneIds, scenes, sceneName } from '@/lib/pet-portrait/catalog';
 import LookGallery from './look-gallery';
+import { Suspense } from 'react';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
@@ -23,5 +24,5 @@ export default async function LooksPage({ params }: { params: Promise<{ locale: 
     subjects: scenes[id].subjects,
     imageAvailable: existsSync(path.join(process.cwd(), 'public', 'tools', 'pet-portrait', 'scenes', `${id}.webp`)),
   }));
-  return <LookGallery locale={locale} looks={looks} />;
+  return <Suspense fallback={null}><LookGallery locale={locale} looks={looks} /></Suspense>;
 }

@@ -12,6 +12,28 @@ function request() {
 }
 const deps = overrides => ({ getUser: async () => null, gate: createDrawingGate(), configured: () => true, ...overrides });
 
+test('paid drawing checks moderation before debit and reverses the debit if generation fails', async () => {
+  const calls = [];
+  const response = await handleDrawingRequest(request(), deps({
+    paid: true,
+    moderate: async () => { calls.push('moderate'); return true; },
+    quota: async () => { calls.push('debit'); return { settle: async success => { calls.push(success); } }; },
+    generate: async () => { calls.push('generate'); throw new Error('generation failed'); },
+  }));
+  assert.equal(response.status, 502);
+  assert.deepEqual(calls, ['moderate', 'debit', 'generate', false]);
+});
+
+test('refused paid drawing stops before debit and generation', async () => {
+  const response = await handleDrawingRequest(request(), deps({
+    paid: true,
+    moderate: async () => false,
+    quota: async () => assert.fail('must not debit'),
+    generate: async () => assert.fail('must not generate'),
+  }));
+  assert.equal(response.status, 422);
+});
+
 test('durable credits are confirmed after successful generation and refunded after failure', async () => {
   const events = [];
   const d = deps({ quota: async () => ({ settle: async success => { events.push(success); } }), generate: async () => { events.push('generate'); return { images: ['https://cdn.test/result.png'] }; } });

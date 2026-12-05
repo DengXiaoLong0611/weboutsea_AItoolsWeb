@@ -3,7 +3,13 @@ export function confirmationDestination(type: string | null): string | null {
 }
 export function authDestination(value: unknown) {
   switch (value) {
+    case "/account?lang=en":
+    case "/account?lang=zh":
     case "/tools/hand-drawn-photo/":
+    case "/en/tools/pet-portrait":
+    case "/zh/tools/pet-portrait":
+    case "/en/tools/pet-portrait/photos":
+    case "/zh/tools/pet-portrait/photos":
     case "/admin/api-library":
       return value;
     default:

@@ -3,6 +3,7 @@ import { editPetPhoto, getBailianConfig } from '@/lib/pet-photo/bailian';
 import { supabaseServer } from '@/lib/supabase/server';
 import { drawingCredits } from '@/lib/pet-photo/credit-store';
 import { screenGenerationPrompt } from '@/lib/creem/moderation';
+import { authorizeGeneration, debitGeneration, GenerationCreditsError, generationBalance, generationCreditsEnabled, generationUser, reverseGeneration, type GenerationAuthorization } from '@/lib/creem/generation-credits';
 
 export const maxDuration = 240;
 const gate = createDrawingGate();
@@ -17,6 +18,15 @@ function setVisitor(response: Response, value: string, request: Request) {
 }
 export async function GET(request: Request) {
   try {
+    if (generationCreditsEnabled()) {
+      const user = await generationUser().catch(error => {
+        if (error instanceof GenerationCreditsError && error.status === 401) return null;
+        throw error;
+      });
+      return Response.json({ wallet: true, signedIn: Boolean(user), freeRemaining: 0,
+        paidRemaining: user ? Number(await generationBalance(user)) : 0, busy: false },
+      { headers: { 'Cache-Control': 'private, no-store' } });
+    }
     const credits = drawingCredits();
     const visitor = credits.visitor(token(request));
     const status = await credits.status(visitor.id, await getUser());
@@ -35,6 +45,38 @@ async function getUser() {
 
 export async function POST(request: Request) {
   if (request.headers.get('origin') !== new URL(request.url).origin) return Response.json({ error: '请求来源无效。' }, { status: 403 });
+  if (generationCreditsEnabled()) {
+    const user = await generationUser().catch(error =>
+      error instanceof GenerationCreditsError && error.status === 401 ? null : undefined);
+    if (user === null) return Response.json({ error: '请先登录。' }, { status: 401 });
+    if (!user) return Response.json({ error: '账户服务暂不可用，请稍后重试。' }, { status: 503 });
+    const reference = `hand-drawn:${crypto.randomUUID()}`;
+    let authorized: GenerationAuthorization | undefined;
+    return handleDrawingRequest(request, {
+      gate, paid: true,
+      moderate: async prompt => { authorized = await authorizeGeneration(user, prompt, reference); return true; },
+      quota: async () => {
+        if (!authorized) return { reason: 'unavailable' };
+        const { walletId } = authorized;
+        try {
+          const debit = await debitGeneration(authorized, reference);
+          return { settle: async success => {
+            if (success) return;
+            try { await reverseGeneration(walletId, debit); }
+            catch (error) {
+              console.error(`Drawing credit reversal pending ${JSON.stringify({ reference, walletId, transactionId: debit })}`);
+              throw error;
+            }
+          } };
+        } catch (error) {
+          return { reason: error instanceof GenerationCreditsError && error.status === 402 ? 'payment' : 'unavailable' };
+        }
+      },
+      configured: () => { try { getBailianConfig(); return true; } catch { return false; } },
+      generate: input => editPetPhoto(input),
+      getUser: async () => user.id,
+    });
+  }
   let visitor;
   let credits;
   let user;
