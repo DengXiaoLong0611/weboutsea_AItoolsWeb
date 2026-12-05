@@ -3,3 +3,41 @@
 
 .pet-home .pet-language { padding: .45rem .55rem; border: 1px solid #9aae9f; border-radius: .45rem; color: inherit; background: #fff; font: inherit; }
 .pet-home .pet-language:focus-visible { outline: 2px solid #225c52; outline-offset: 3px; }
+
+.pet-hero .pet-start-note {
+  font-size: 1rem;
+  margin: 12px 0 0;
+}
+.pet-example {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: clamp(12px, 4vw, 40px);
+  align-items: center;
+  max-width: 680px;
+}
+.pet-example figure { margin: 0; }
+.pet-example figure div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.pet-example img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
+.pet-example figcaption { padding-top: 8px; }
+.pet-faq details {
+  max-width: 720px;
+  border-top: 1px solid #263d3633;
+}
+.pet-faq summary {
+  cursor: pointer;
+  padding: 16px 0;
+  font-weight: 700;
+}
+.pet-faq details p {
+  margin: 0 0 16px;
+  line-height: 1.65;
+}

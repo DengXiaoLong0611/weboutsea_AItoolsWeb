@@ -582,6 +582,12 @@ export default function PetPortrait({ locale, mode = 'main' }: { locale: 'en' | 
           <button type="button" className="portrait-button secondary" onClick={() => setConfirming(false)}>{t.backStep}</button>
           <button type="button" className="portrait-button" disabled={processing} onClick={() => void generate()}>{t.startGeneration}</button>
         </div>
+        {gallery?.creditMode && <p>{{
+          zh: '生成一张肖像扣 1 点。下载无水印成片和重复下载均不扣点。',
+          en: 'Generate one portrait for 1 credit. Watermark-free downloads and repeat downloads use no credits.',
+          es: 'Genera un retrato por 1 crédito. Las descargas sin marca de agua y las descargas repetidas no usan créditos.',
+          fr: 'Générez un portrait pour 1 crédit. Les téléchargements sans filigrane et les téléchargements répétés sont gratuits.',
+        }[language]}</p>}
       </section>}
       {processing && <div className="portrait-progress">
         <div className="portrait-progress-header">
