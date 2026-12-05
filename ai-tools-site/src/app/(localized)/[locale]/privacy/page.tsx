@@ -1,12 +1,13 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { isLocale } from '@/lib/i18n';
+import { supportEmail } from '@/lib/support';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   return {
-    title: locale === 'zh' ? '隐私政策 · Paws & People' : 'Privacy Policy · Paws & People',
+    title: locale === 'zh' ? '隐私政策 · Pet With Me' : 'Privacy Policy · Pet With Me',
   };
 }
 
@@ -19,8 +20,8 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
     <p>{zh ? '最近更新：2026年11月24日' : 'Last updated: November 24, 2026'}</p>
     <h2>{zh ? '我们处理的信息' : 'Information we process'}</h2>
     <p>{zh
-      ? 'Paws & People 在你主动上传人物与宠物照片、生成合照、发起支付或发送删除请求时处理相关数据。我们可能保存访客标识、场景选择、生成状态、生成结果、支付状态及相关安全日志。'
-      : 'Paws & People processes data when you upload a person or pet photo, create portraits, initiate payment, or request deletion. We may retain a visitor identifier, selected scenes, generation status, generated results, payment status and necessary security logs.'}</p>
+      ? 'Pet With Me 在你注册账户、上传照片、生成图像、发起付款或请求删除数据时处理相关信息。我们可能保存登录邮箱、访客标识、生成任务及结果、付款状态和必要的安全日志。'
+      : 'Pet With Me processes information when you register, upload photos, generate images, initiate payment or request deletion. We may retain sign-in email, visitor identifiers, generation jobs and results, payment status and necessary security logs.'}</p>
     <h2>{zh ? '照片如何使用' : 'How photos are used'}</h2>
     <p>{zh
       ? '你上传的照片会发送给配置的第三方 AI 图像服务，仅用于生成你请求的合照。草稿照片在处理完成后应从业务存储中删除；预览和已购买的生成结果按下述保留期保存。除非法律要求或另行获得明确许可，我们不会公开、出售或用于其他客户的广告素材。'
@@ -37,5 +38,6 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
     <p>{zh
       ? '你可以申请访问、更正或删除个人数据，并撤回对后续处理的许可（撤回不影响撤回前的合法处理）。如需删除或隐私协助，请联系网站支持邮箱。'
       : 'You may request access, correction or deletion of personal data and withdraw consent for future processing, where consent applies. Withdrawal does not affect processing that was lawful before withdrawal. Contact the site support address for deletion or privacy assistance.'}</p>
+    <p><a href={`mailto:${supportEmail}`}>{supportEmail}</a></p>
   </main>;
 }

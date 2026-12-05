@@ -11,6 +11,7 @@ import { sceneName } from "@/lib/pet-portrait/catalog";
 import { portraitStore, visitorCookie } from "@/lib/pet-portrait/server";
 import { supabaseServer } from "@/lib/supabase/server";
 import "@/components/auth-screen.css";
+import { supportEmail } from "@/lib/support";
 
 export const metadata = { title: "Account · Pet With Me" };
 
@@ -48,6 +49,7 @@ async function AccountContent({ searchParams }: { searchParams: Promise<{ error?
         {user.created_at && <p className="account-description">{tr('注册日期', 'Member since')} · {formatDate.format(new Date(user.created_at))}</p>}
         <div className="account-links account-actions">
           <Link href="/auth/forgot-password">{tr('重置密码', 'Reset password')}</Link>
+          <a href={`mailto:${supportEmail}`}>{tr('联系支持', 'Contact support')}</a>
           <form action={signOut}><button type="submit">{tr('退出登录', 'Sign out')}</button></form>
         </div>
         {query.error && <p role="alert">{tr('退出未成功，请重试。', 'Could not sign out. Please try again.')}</p>}

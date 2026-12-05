@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { isScene, sceneName } from '@/lib/pet-portrait/catalog';
 import { supabaseServer } from '@/lib/supabase/server';
+import { supportEmail } from '@/lib/support';
 import { HomeLanguage } from './home-language';
 import { WalletAccountLink } from './generation-wallet';
 import './pet-home.css';
@@ -107,6 +108,10 @@ export default function Home({ locale, query }: { locale: Locale; query: string 
       <Link href={`/${locale}/tools/hand-drawn-photo/`}><Image src="/tools/pet-photo/example/cleaned/01.webp" alt="" width={600} height={600}/><h3>{t.drawing} ↗</h3><p>{t.drawingText}</p></Link>
       <Link href={`/${locale}/tools/pet-photo/`}><Image src="/tools/pet-photo/assets/demo/preview.webp" alt="" width={600} height={600}/><h3>{t.frames} ↗</h3><p>{t.framesText}</p></Link>
     </div></section>
-    <footer className="pet-footer"><strong>Pet With Me</strong><Link href={`/${locale}/tools`}>{t.tools}</Link><Link href={`/${locale}/privacy`}>{t.privacy}</Link></footer>
+    <footer className="pet-footer"><strong>Pet With Me</strong><Link href={`/${locale}/tools`}>{t.tools}</Link><Link href={`/${locale}/privacy`}>{t.privacy}</Link>
+      <Link href={`/${locale}/terms`}>{locale === 'zh' ? '服务条款' : 'Terms of Service'}</Link>
+      <Link href={`/${locale}/acceptable-use`}>{locale === 'zh' ? 'AI 使用规则' : 'AI Acceptable Use'}</Link>
+      <a href={`mailto:${supportEmail}`}>{supportEmail}</a>
+    </footer>
   </main>;
 }
