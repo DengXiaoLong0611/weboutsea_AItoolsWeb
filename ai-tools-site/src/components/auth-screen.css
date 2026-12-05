@@ -33,6 +33,21 @@
 }
 
 .account-description { margin: .65rem 0 0; color: #51645e; }
+.account-google { margin-top: 1.5rem; }
+.account-google button {
+  width: 100%;
+  min-height: 3rem;
+  background: #fff;
+  color: #203632;
+  border: 1px solid #81978d;
+  border-radius: .6rem;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+.account-google button:hover { background: #f3f6f3; }
+.account-login-divider { display: flex; align-items: center; gap: .75rem; color: #51645e; margin: 1.25rem 0 0; }
+.account-login-divider::before, .account-login-divider::after { content: ""; flex: 1; border-top: 1px solid #d7e2da; }
 .account-form { display: grid; gap: 1rem; margin-top: 1.5rem; }
 .account-form label { display: grid; gap: .4rem; font-weight: 550; }
 

@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { supabaseServer } from "@/lib/supabase/server";
-import { confirmationDestination } from "@/lib/supabase/policy";
+import { authDestination, confirmationDestination } from "@/lib/supabase/policy";
 export async function GET(request: NextRequest) {
   const token_hash = request.nextUrl.searchParams.get("token_hash");
   const code = request.nextUrl.searchParams.get("code");
@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
       const { data, error } = await supabase.auth.exchangeCodeForSession(code);
       if (!error) {
         const recovery = "redirectType" in data && data.redirectType === "recovery";
-        return confirmationRedirect(request, recovery ? "/auth/update-password" : "/");
+        return confirmationRedirect(request, recovery ? "/auth/update-password" : authDestination(request.nextUrl.searchParams.get("next")));
       }
     } catch { /* Invalid codes and network errors use the same safe destination. */ }
   }
@@ -22,7 +22,10 @@ export async function GET(request: NextRequest) {
       if (!error) return confirmationRedirect(request, destination);
     } catch { /* Invalid links and network errors use the same safe destination. */ }
   }
-  return confirmationRedirect(request, "/auth/login?error=confirmation");
+  const oauth = request.nextUrl.searchParams.has("next");
+  const fallback = new URLSearchParams({ error: oauth ? "google" : "confirmation" });
+  if (oauth) fallback.set("next", authDestination(request.nextUrl.searchParams.get("next")));
+  return confirmationRedirect(request, `/auth/login?${fallback}`);
 }
 
 function confirmationRedirect(request: NextRequest, destination: string) {

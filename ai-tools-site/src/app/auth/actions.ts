@@ -3,6 +3,27 @@ import { redirect, unstable_rethrow } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
 import { authDestination, validSiteUrl } from "@/lib/supabase/policy";
 export type AuthState = { error?: string; message?: string };
+export async function signInWithGoogle(data: FormData) {
+  const destination = authDestination(data.get("next"));
+  const fallback = new URLSearchParams({ error: "google", next: destination });
+  const origin = validSiteUrl(process.env.NEXT_PUBLIC_SITE_URL);
+  if (process.env.SUPABASE_GOOGLE_LOGIN_ENABLED !== "true" || !origin) redirect(`/auth/login?${fallback}`);
+  const callback = new URL("/auth/confirm", origin);
+  callback.searchParams.set("next", destination);
+  let authorizationUrl: string | null | undefined;
+  try {
+    const supabase = await supabaseServer();
+    const result = await supabase?.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: callback.href, skipBrowserRedirect: true },
+    });
+    if (result && !result.error) authorizationUrl = result.data.url;
+  } catch {
+    redirect(`/auth/login?${fallback}`);
+  }
+  redirect(authorizationUrl || `/auth/login?${fallback}`);
+}
+
 export async function authenticate(mode: string, _previous: AuthState, data: FormData): Promise<AuthState> {
   const supabase = await supabaseServer();
   if (!supabase) return { error: "账户服务暂未开放，请稍后再试。" };
