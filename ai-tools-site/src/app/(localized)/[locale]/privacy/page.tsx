@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { isLocale } from '@/lib/i18n';
-import { supportEmail } from '@/lib/support';
+import { SupportContacts } from '@/components/support-contacts';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
@@ -38,6 +38,6 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
     <p>{zh
       ? '你可以申请访问、更正或删除个人数据，并撤回对后续处理的许可（撤回不影响撤回前的合法处理）。如需删除或隐私协助，请联系网站支持邮箱。'
       : 'You may request access, correction or deletion of personal data and withdraw consent for future processing, where consent applies. Withdrawal does not affect processing that was lawful before withdrawal. Contact the site support address for deletion or privacy assistance.'}</p>
-    <p><a href={`mailto:${supportEmail}`}>{supportEmail}</a></p>
+    <p><SupportContacts zh={zh} /></p>
   </main>;
 }

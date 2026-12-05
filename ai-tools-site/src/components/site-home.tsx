@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { isScene, sceneName } from '@/lib/pet-portrait/catalog';
 import { supabaseServer } from '@/lib/supabase/server';
-import { supportEmail } from '@/lib/support';
+import { SupportContacts } from '@/components/support-contacts';
 import { HomeLanguage } from './home-language';
 import { WalletAccountLink } from './generation-wallet';
 import './pet-home.css';
@@ -111,7 +111,7 @@ export default function Home({ locale, query }: { locale: Locale; query: string 
     <footer className="pet-footer"><strong>Pet With Me</strong><Link href={`/${locale}/tools`}>{t.tools}</Link><Link href={`/${locale}/privacy`}>{t.privacy}</Link>
       <Link href={`/${locale}/terms`}>{locale === 'zh' ? '服务条款' : 'Terms of Service'}</Link>
       <Link href={`/${locale}/acceptable-use`}>{locale === 'zh' ? 'AI 使用规则' : 'AI Acceptable Use'}</Link>
-      <a href={`mailto:${supportEmail}`}>{supportEmail}</a>
+      <SupportContacts zh={locale === 'zh'} />
     </footer>
   </main>;
 }

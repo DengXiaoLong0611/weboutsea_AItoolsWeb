@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { isLocale } from '@/lib/i18n';
-import { supportEmail } from '@/lib/support';
+import { SupportContacts } from '@/components/support-contacts';
 
 export default async function TermsPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -23,6 +23,6 @@ export default async function TermsPage({ params }: { params: Promise<{ locale: 
     </p>
     <h2>{zh ? '使用规则与联系' : 'Acceptable use and contact'}</h2>
     <p><Link href={`/${locale}/acceptable-use`}>{zh ? 'AI 可接受使用规则' : 'AI Acceptable Use Policy'}</Link></p>
-    <p>{zh ? '账单、点数、下载或删除相关问题：' : 'For billing, credits, downloads or deletion, email '}<a href={`mailto:${supportEmail}`}>{supportEmail}</a></p>
+    <p>{zh ? '账单、点数、下载或删除相关问题：' : 'For billing, credits, downloads or deletion, email '}<SupportContacts zh={zh} /></p>
   </main>;
 }
