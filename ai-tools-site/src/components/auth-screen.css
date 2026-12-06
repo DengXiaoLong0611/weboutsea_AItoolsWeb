@@ -35,6 +35,10 @@
 .account-description { margin: .65rem 0 0; color: #51645e; }
 .account-google { margin-top: 1.5rem; }
 .account-google button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .65rem;
   width: 100%;
   min-height: 3rem;
   background: #fff;

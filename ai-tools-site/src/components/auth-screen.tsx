@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
+import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import AuthForm from "@/components/auth-form";
@@ -35,7 +36,10 @@ async function AuthPageContent({ mode, searchParams }: { mode: string; searchPar
     {google && <>
       <form action={signInWithGoogle} className="account-google">
         <input type="hidden" name="next" value={returnTo} />
-        <button type="submit">使用 Google 登录</button>
+        <button type="submit">
+          <Image src="/google-g.svg" alt="" width={20} height={20} unoptimized />
+          使用 Google 登录
+        </button>
       </form>
       <p className="account-login-divider">或用邮箱登录</p>
     </>}
