@@ -20,6 +20,29 @@ test('refunded line items cannot keep download access through legacy receipts', 
   assert.equal((await store.purchases()).length, 0);
 });
 
+test('a completed credit-funded portrait can be downloaded repeatedly by its owner without another debit', async () => {
+  const owner = '22222222-2222-4222-8222-222222222222';
+  const filters = [];
+  const signedPaths = [];
+  const db = {
+    storage: { from: () => ({ createSignedUrl: async path => {
+      signedPaths.push(path);
+      return { data: { signedUrl: 'https://storage.example/original' }, error: null };
+    } }) },
+    rpc: async () => ({ data: [], error: null }),
+    from: () => {
+      const query = rowsQuery([{ scene: 'studio', parameters: { creditDebitId: 'cct_paid' } }, { scene: 'home', parameters: {} }]);
+      return Object.assign(query, { eq(key, value) { filters.push([key, value]); return this; } });
+    },
+  };
+  const store = loadPortraitServer(db, { generationCredits: { debitGeneration: async () => assert.fail('download must not debit') } }).portraitStore('test-token');
+  assert.deepEqual(Array.from(await store.purchases(null, owner)), ['studio']);
+  assert.deepEqual(filters, [['visitor', visitor], ['status', 'completed'], ['parameters->generationCredits->>userId', owner]]);
+  await store.download('studio');
+  await store.download('studio');
+  assert.deepEqual(signedPaths, [`${visitor}/studio-full.jpg`, `${visitor}/studio-full.jpg`]);
+});
+
 test('two workers claiming one queued job call the provider only once', async () => {
   const job = { id: 'job-1', visitor, scene: 'studio', status: 'queued', retry_count: 0, prompt: 'saved prompt', model: 'test-model' };
   let calls = 0;
