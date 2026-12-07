@@ -402,11 +402,32 @@
 
 .portrait-legal {
   min-height: 0;
+  flex-wrap: wrap;
   justify-content: flex-end;
   margin-top: 1.75rem;
   padding: 1rem 0 0;
   border-top: 1px solid var(--pt-line);
   border-bottom: 0;
+}
+
+.portrait-faq {
+  margin-top: 2rem;
+  max-width: 44rem;
+}
+
+.portrait-faq details {
+  border-top: 1px solid var(--pt-line);
+  padding: .85rem 0;
+}
+
+.portrait-faq summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+
+.portrait-faq p {
+  margin: .65rem 0 0;
+  line-height: 1.6;
 }
 
 @media (max-width: 900px) {

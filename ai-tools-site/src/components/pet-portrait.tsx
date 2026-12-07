@@ -10,6 +10,8 @@ import { portraitUploadLimits, validatePortraitPhoto } from '@/lib/pet-portrait/
 import './pet-portrait.css';
 import PortraitRounds from './portrait-rounds';
 import { GenerationWallet, WalletAccountLink } from './generation-wallet';
+import portraitHelp from './portrait-help';
+import { SupportContacts } from './support-contacts';
 
 const api = '/api/pet-portrait';
 const languages = { en: 'English', zh: '简体中文', es: 'Español', fr: 'Français' };
@@ -61,7 +63,7 @@ function portraitFailure(job: Job) {
   return job.canRetry ? 'generation' : 'reviewRequired';
 }
 
-export default function PetPortrait({ locale, mode = 'main' }: { locale: 'en' | 'zh'; mode?: 'main' | 'looks' | 'photos' }) {
+export default function PetPortrait({ locale, mode = 'main', home = false }: { locale: 'en' | 'zh'; mode?: 'main' | 'looks' | 'photos'; home?: boolean }) {
   const language = useSyncExternalStore(subscribeToNavigation, getExtraLanguage, serverExtraLanguage) || locale;
   const [shareFeedback, setShareFeedback] = useState<{ manualUrl: string }>();
   const [draftReady, setDraftReady] = useState(false);
@@ -93,6 +95,8 @@ export default function PetPortrait({ locale, mode = 'main' }: { locale: 'en' | 
   const [failedJobId, setFailedJobId] = useState('');
   const dialog = useRef<HTMLDialogElement>(null);
   const t = copy[language];
+  const [startNote, faqTitle, , , , ...questions] = portraitHelp[language];
+  const languageQuery = language === 'es' || language === 'fr' ? `?lang=${language}` : '';
   const name = (scene: Scene) => sceneName(scene, language);
   const needsPerson = subjects === 'person-pet';
   const visibleScenes = sceneIds.filter(id => scenes[id].subjects === subjects &&
@@ -243,7 +247,7 @@ export default function PetPortrait({ locale, mode = 'main' }: { locale: 'en' | 
   }
 
   async function copyShareLink() {
-    const url = new URL(`/${locale}/tools/pet-portrait`, window.location.origin);
+    const url = new URL(home ? `/${locale}` : `/${locale}/tools/pet-portrait`, window.location.origin);
     if (language === 'es' || language === 'fr') url.searchParams.set('lang', language);
     try {
       await navigator.clipboard.writeText(url.href);
@@ -257,7 +261,7 @@ export default function PetPortrait({ locale, mode = 'main' }: { locale: 'en' | 
     if (value === 'en' || value === 'zh') {
       if (value !== locale || window.location.search) {
         const url = new URL(window.location.href);
-        url.pathname = `/${value}/tools/pet-portrait`;
+        url.pathname = home ? `/${value}` : `/${value}/tools/pet-portrait`;
         url.searchParams.delete('lang');
         window.location.assign(url);
       }
@@ -457,13 +461,13 @@ export default function PetPortrait({ locale, mode = 'main' }: { locale: 'en' | 
 
   return <main className="portrait-tool" lang={language}>
     <header className="portrait-nav">
-      <Link className="portrait-brand" href={`/${locale}`}>Pet With Me</Link>
+      <Link className="portrait-brand" href={`/${locale}${languageQuery}`}>Pet With Me</Link>
       <nav className="portrait-nav-links" aria-label={language === 'zh' ? '主导航' : 'Main navigation'}>
-        <Link href={`/${locale}/tools/pet-portrait/looks`}>{t.looksNav}</Link>
-        <Link href={`/${locale}/tools/pet-portrait#how`}>{t.how}</Link>
-        <Link className="portrait-nav-cta" href={`/${locale}/tools/pet-portrait#studio`}>{t.createNav}</Link>
+        <Link href={`/${locale}/tools/pet-portrait/looks${languageQuery}`}>{t.looksNav}</Link>
+        <Link href={home ? '#how' : `/${locale}/tools/pet-portrait${languageQuery}#how`}>{t.how}</Link>
+        <Link className="portrait-nav-cta" href={home ? '#studio' : `/${locale}/tools/pet-portrait${languageQuery}#studio`}>{t.createNav}</Link>
       </nav>
-      <div className="portrait-nav-tools"><WalletAccountLink locale={locale} language={language} generating={processing} />
+      <div className="portrait-nav-tools"><WalletAccountLink locale={locale} language={language} generating={processing} showLogin={home} />
       <select aria-label="Language" value={language} onChange={event => changeLanguage(event.target.value as PortraitLanguage)}>
         {Object.entries(languages).map(([code, label]) => <option key={code} value={code}>{label}</option>)}
       </select></div>
@@ -486,7 +490,7 @@ export default function PetPortrait({ locale, mode = 'main' }: { locale: 'en' | 
           {shareFeedback && <small>{shareFeedback.manualUrl ? t.copyManually : t.linkCopied}</small>}
         </div>
         {shareFeedback?.manualUrl && <input className="portrait-share-url" aria-label={t.copyLink} readOnly value={shareFeedback.manualUrl} onFocus={event => event.target.select()} />}
-        {gallery?.creditMode === false && <small>{t.free}</small>}
+        {home ? <small>{startNote}</small> : gallery?.creditMode === false && <small>{t.free}</small>}
       </div>
       <div className="portrait-example" role="group" aria-label={t.exampleFlow}>
         <div className="portrait-example-inputs">
@@ -635,8 +639,20 @@ export default function PetPortrait({ locale, mode = 'main' }: { locale: 'en' | 
     <section className="portrait-keepsakes"><h2>{language === 'zh' ? '把陪伴继续珍藏' : 'Make a little more of the moment'}</h2><p>{language === 'zh' ? '购买的合照可以继续做手绘或相框；也可以直接上传自己的照片，独立使用这些服务。' : 'Use your purchased portrait, or upload your own photo to either service.'}</p>
       <div className="portrait-order-buttons"><Link className="portrait-button secondary" href={`/${locale}/tools/hand-drawn-photo/`}>{language === 'zh' ? '宠物 AI 手绘' : 'AI hand-drawn artwork'}</Link><Link className="portrait-button secondary" href={`/${locale}/tools/pet-photo/`}>{language === 'zh' ? '相框与相册 / PDF' : 'Frames & albums / PDF'}</Link></div>
     </section>
+    {home && <section className="portrait-faq" id="faq" aria-labelledby="portrait-faq-title">
+      <h2 id="portrait-faq-title">{faqTitle}</h2>
+      {questions.map(([question, answer]) => <details key={question}>
+        <summary>{question}</summary>
+        <p>{answer}</p>
+      </details>)}
+    </section>}
     <nav className="portrait-legal" aria-label="Legal">
       <Link href={`/${locale}/privacy`}>{language === 'zh' ? '隐私政策' : 'Privacy Policy'}</Link>
+      {home && <>
+        <Link href={`/${locale}/terms`}>{language === 'zh' ? '服务条款' : 'Terms of Service'}</Link>
+        <Link href={`/${locale}/acceptable-use`}>{language === 'zh' ? 'AI 使用规则' : 'AI Acceptable Use'}</Link>
+        <SupportContacts zh={language === 'zh'} />
+      </>}
       {gallery && <button type="button" disabled={processing} onClick={() => void deleteGallery()}>{language === 'zh' ? '删除我的数据' : 'Delete my data'}</button>}
     </nav>
     <dialog ref={dialog} className={modal?.print ? 'portrait-dialog portrait-print' : 'portrait-dialog'} onClose={() => setModal(undefined)} onClick={event => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
