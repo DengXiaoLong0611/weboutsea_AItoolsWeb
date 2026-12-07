@@ -7,6 +7,7 @@ import { SupportContacts } from '@/components/support-contacts';
 import { HomeLanguage } from './home-language';
 import { WalletAccountLink } from './generation-wallet';
 import portraitHelp from './portrait-help';
+import { accountRoute } from '@/lib/account-language';
 import './pet-home.css';
 
 type Locale = 'en' | 'zh';
@@ -66,10 +67,10 @@ const copy = {
 async function AccountLink({ locale, language }: { locale: Locale; language: Language }) {
   const client = await supabaseServer();
   const result = await client?.auth.getUser();
-  const account = `/account?lang=${locale}`;
+  const account = accountRoute('/account', language);
   return result?.data.user
     ? <WalletAccountLink locale={locale} language={language} signedIn />
-    : <Link href={`/auth/login?next=${encodeURIComponent(account)}`}>{copy[language].login}</Link>;
+    : <Link href={accountRoute('/auth/login', language, account)}>{copy[language].login}</Link>;
 }
 
 export default function Home({ locale, query }: { locale: Locale; query: string }) {

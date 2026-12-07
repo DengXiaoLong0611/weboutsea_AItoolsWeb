@@ -15,7 +15,7 @@ function loadAction(auth) {
   const exports = {};
   const redirect = destination => { const error = new Error('Redirect'); error.destination = destination; throw error; };
   vm.runInNewContext(source, {
-    exports, process: { env: { NEXT_PUBLIC_SITE_URL: 'http://localhost:3100' } },
+    exports, URL, process: { env: { NEXT_PUBLIC_SITE_URL: 'http://localhost:3100' } },
     require: id => {
       if (id === 'next/navigation') return { redirect, unstable_rethrow: error => { if (error.destination) throw error; } };
       if (id === '@/lib/supabase/server') return { supabaseServer: async () => ({ auth }) };
@@ -32,6 +32,21 @@ function signupForm() {
   form.set('confirmPassword', 'test-password-123');
   return form;
 }
+test('French signup preserves the locale and a safe account return in the email callback', async () => {
+  const authenticate = loadAction({
+    signUp: async ({ options }) => {
+      const callback = new URL(options.emailRedirectTo);
+      assert.equal(callback.pathname, '/auth/confirm');
+      assert.equal(callback.searchParams.get('lang'), 'fr');
+      assert.equal(callback.searchParams.get('next'), '/account?lang=fr');
+      return { data: { session: null }, error: null };
+    },
+  });
+  const form = signupForm();
+  form.set('lang', 'fr');
+  form.set('next', '/account?lang=fr');
+  assert.match((await authenticate('signup', {}, form)).message, /confirmation/);
+});
 test('auto-confirm signup redirects immediately when Supabase returns a session', async () => {
   const authenticate = loadAction({ signUp: async () => ({ data: { session: { access_token: 'test-session' } }, error: null }) });
   await assert.rejects(authenticate('signup', {}, signupForm()), error => error.destination === '/');

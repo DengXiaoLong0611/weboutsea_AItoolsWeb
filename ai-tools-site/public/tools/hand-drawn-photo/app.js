@@ -179,7 +179,7 @@ function refreshAllowance() {
         setText('.intro div p:last-of-type', en ? 'Each illustration uses 1 generation credit.' : '每次手绘生成使用 1 点。');
         setText('#drawing-form > .drawing-help:last-of-type', en ? 'If generation fails, the service attempts to return the credit.' : '生成失败时，系统会尝试退回点数。');
         login.hidden = info.signedIn;
-        login.href = '/auth/login?next=%2Ftools%2Fhand-drawn-photo%2F';
+        login.href = `/auth/login?lang=${en ? 'en' : 'zh'}&next=${encodeURIComponent(toolPath)}`;
         purchase.hidden = !info.signedIn;
         purchase.querySelector('a')?.setAttribute('hidden', '');
         purchase.querySelectorAll('p').forEach(paragraph => { paragraph.hidden = true; });

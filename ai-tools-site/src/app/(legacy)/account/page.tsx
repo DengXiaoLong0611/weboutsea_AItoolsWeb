@@ -11,6 +11,7 @@ import { sceneName } from "@/lib/pet-portrait/catalog";
 import { portraitStore, visitorCookie } from "@/lib/pet-portrait/server";
 import { supabaseServer } from "@/lib/supabase/server";
 import "@/components/auth-screen.css";
+import { accountLanguage, accountRoute, accountText } from "@/lib/account-language";
 import { SupportContacts } from "@/components/support-contacts";
 
 export const metadata = { title: "Account · Pet With Me" };
@@ -27,66 +28,69 @@ async function currentGallery(userId: string) {
 async function AccountContent({ searchParams }: { searchParams: Promise<{ error?: string; lang?: string }> }) {
   await connection();
   const query = await searchParams;
-  const locale = query.lang === 'en' ? 'en' : 'zh';
+  const locale = accountLanguage(query.lang);
   const zh = locale === 'zh';
-  const tr = (chinese: string, english: string) => zh ? chinese : english;
+  const t = accountText(locale);
+  const siteLocale = zh ? 'zh' : 'en';
+  const suffix = locale === 'es' || locale === 'fr' ? '?lang=' + locale : '';
+  const account = accountRoute('/account', locale);
   const client = await supabaseServer();
   const result = await client?.auth.getUser();
   const user = result?.data.user;
-  if (!user) redirect('/auth/login?next=' + encodeURIComponent(`/account?lang=${locale}`));
+  if (!user) redirect(accountRoute('/auth/login', locale, account));
   const [payments, gallery] = await Promise.allSettled([
     generationCreditsEnabled() ? generationPayments(user) : Promise.resolve([]),
     currentGallery(user.id),
   ]);
   const formatDate = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' });
-  const studio = `/${locale}/tools/pet-portrait/photos`;
-  return <main className="account-screen">
+  const studio = `/${siteLocale}/tools/pet-portrait/photos${suffix}`;
+  return <main className="account-screen" lang={locale}>
     <div className="account-dashboard">
-      <Link className="account-back" href={`/${locale}`}>← Pet With Me</Link>
+      <Link className="account-back" href={`/${siteLocale}${suffix}`}>← Pet With Me</Link>
       <section className="account-card">
-        <h1>{tr('我的账户', 'My account')}</h1>
-        <p className="account-description">{tr('登录邮箱', 'Sign-in email')} · {user.email}</p>
-        {user.created_at && <p className="account-description">{tr('注册日期', 'Member since')} · {formatDate.format(new Date(user.created_at))}</p>}
+        <h1>{t('My account', '我的账户', 'Mi cuenta', 'Mon compte')}</h1>
+        <p className="account-description">{t('Sign-in email', '登录邮箱', 'Correo de acceso', 'E-mail de connexion')} · {user.email}</p>
+        {user.created_at && <p className="account-description">{t('Member since', '注册日期', 'Miembro desde', 'Membre depuis')} · {formatDate.format(new Date(user.created_at))}</p>}
         <div className="account-links account-actions">
-          <Link href="/auth/forgot-password">{tr('重置密码', 'Reset password')}</Link>
-          <SupportContacts zh={zh} />
-          <form action={signOut}><button type="submit">{tr('退出登录', 'Sign out')}</button></form>
+          <Link href={accountRoute("/auth/forgot-password", locale, account)}>{t('Reset password', '重置密码', 'Restablecer contraseña', 'Réinitialiser le mot de passe')}</Link>
+          <SupportContacts zh={zh} language={locale} />
+          <form action={signOut}><input type="hidden" name="lang" value={locale} /><button type="submit">{t('Sign out', '退出登录', 'Cerrar sesión', 'Se déconnecter')}</button></form>
         </div>
-        {query.error && <p role="alert">{tr('退出未成功，请重试。', 'Could not sign out. Please try again.')}</p>}
+        {query.error && <p role="alert">{t('Could not sign out. Please try again.', '退出未成功，请重试。', 'No se pudo cerrar la sesión. Inténtalo de nuevo.', 'Impossible de vous déconnecter. Réessayez.')}</p>}
       </section>
       <section className="account-card">
-        <h2>{tr('生成点数', 'Generation credits')}</h2>
+        <h2>{t('Generation credits', '生成点数', 'Créditos de generación', 'Crédits de génération')}</h2>
         {generationCreditsEnabled()
           ? <GenerationWallet locale={locale} generating={false} />
-          : <p>{tr('点数购买尚未开放。', 'Credit purchases are not available yet.')}</p>}
-        <Link className="account-back" href={studio}>{tr('去生成肖像', 'Open portrait studio')} ↗</Link>
+          : <p>{t('Credit purchases are not available yet.', '点数购买尚未开放。', 'La compra de créditos aún no está disponible.', 'L’achat de crédits n’est pas encore disponible.')}</p>}
+        <Link className="account-back" href={studio}>{t('Open portrait studio', '去生成肖像', 'Abrir el estudio de retratos', 'Ouvrir le studio de portraits')} ↗</Link>
       </section>
       <section className="account-card">
-        <h2>{tr('最近付款', 'Recent payments')}</h2>
-        {payments.status === 'rejected' ? <p>{tr('暂时无法读取付款记录。', 'Payments are temporarily unavailable.')}</p>
-          : payments.value.length === 0 ? <p>{tr('暂无已关联的付款记录。', 'No linked payments yet.')}</p>
+        <h2>{t('Recent payments', '最近付款', 'Pagos recientes', 'Paiements récents')}</h2>
+        {payments.status === 'rejected' ? <p>{t('Payments are temporarily unavailable.', '暂时无法读取付款记录。', 'Los pagos no están disponibles temporalmente.', 'Les paiements sont temporairement indisponibles.')}</p>
+          : payments.value.length === 0 ? <p>{t('No linked payments yet.', '暂无已关联的付款记录。', 'Aún no hay pagos asociados.', 'Aucun paiement associé pour le moment.')}</p>
           : <ul className="account-payments">{payments.value.map(payment => <li key={payment.id}>
             <span>{formatDate.format(new Date(payment.created_at))}</span>
             <span>{new Intl.NumberFormat(locale, { style: 'currency', currency: payment.currency }).format(payment.amount_paid / 100)}</span>
-            <span>{payment.status === 'paid' ? tr('已付款', 'Paid') : payment.status === 'refunded' ? tr('已退款', 'Refunded') : payment.status}</span>
+            <span>{payment.status === 'paid' ? t('Paid', '已付款', 'Pagado', 'Payé') : payment.status === 'refunded' ? t('Refunded', '已退款', 'Reembolsado', 'Remboursé') : payment.status}</span>
           </li>)}</ul>}
       </section>
       <section className="account-card">
-        <h2>{tr('私人相册', 'Private gallery')}</h2>
-        <p className="account-description">{tr('显示当前浏览器会话里的肖像和已购照片。', 'Portraits and purchases in this browser’s gallery.')}</p>
-        {gallery.status === 'rejected' ? <p>{tr('暂时无法读取相册。', 'The gallery is temporarily unavailable.')}</p>
-          : gallery.value.length === 0 ? <p>{tr('这个浏览器还没有肖像。', 'No portraits in this browser yet.')}</p>
+        <h2>{t('Private gallery', '私人相册', 'Galería privada', 'Galerie privée')}</h2>
+        <p className="account-description">{t('Portraits and purchases in this browser’s gallery.', '显示当前浏览器会话里的肖像和已购照片。', 'Retratos y compras de la galería de este navegador.', 'Portraits et achats de la galerie de ce navigateur.')}</p>
+        {gallery.status === 'rejected' ? <p>{t('The gallery is temporarily unavailable.', '暂时无法读取相册。', 'La galería no está disponible temporalmente.', 'La galerie est temporairement indisponible.')}</p>
+          : gallery.value.length === 0 ? <p>{t('No portraits in this browser yet.', '这个浏览器还没有肖像。', 'Aún no hay retratos en este navegador.', 'Aucun portrait dans ce navigateur pour le moment.')}</p>
           : <ul className="account-gallery">{gallery.value.map(({ scene, purchased }) => <li key={scene}>
             <Image unoptimized src={`/api/pet-portrait?action=preview&scene=${scene}`} alt={sceneName(scene, locale)} width={240} height={300} />
             <strong>{sceneName(scene, locale)}</strong>
-            {purchased ? <a href={`/api/pet-portrait?action=download&scene=${scene}`}>{tr('下载已购照片', 'Download purchase')}</a> : <span>{tr('预览', 'Preview')}</span>}
+            {purchased ? <a href={`/api/pet-portrait?action=download&scene=${scene}`}>{t('Download purchase', '下载已购照片', 'Descargar compra', 'Télécharger l’achat')}</a> : <span>{t('Preview', '预览', 'Vista previa', 'Aperçu')}</span>}
           </li>)}</ul>}
-        <Link className="account-back" href={studio}>{tr('打开肖像工作室', 'Open portrait studio')} ↗</Link>
+        <Link className="account-back" href={studio}>{t('Open portrait studio', '打开肖像工作室', 'Abrir el estudio de retratos', 'Ouvrir le studio de portraits')} ↗</Link>
       </section>
     </div>
   </main>;
 }
 
 export default function Account(props: Parameters<typeof AccountContent>[0]) {
-  return <Suspense fallback={<main className="account-screen">正在载入账户服务…</main>}><AccountContent {...props} /></Suspense>;
+  return <Suspense fallback={<main className="account-screen" aria-busy="true" />}><AccountContent {...props} /></Suspense>;
 }

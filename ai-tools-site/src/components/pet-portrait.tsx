@@ -514,7 +514,7 @@ export default function PetPortrait({ locale, mode = 'main' }: { locale: 'en' | 
       ? { zh: ['上传照片', '选择风格并生成一张肖像', '在私人相册查看作品'], en: ['Upload your photos', 'Choose a style and generate one portrait', 'View it in your private gallery'], es: ['Sube tus fotos', 'Elige un estilo y genera un retrato', 'Consulta tu galería privada'], fr: ['Ajoutez vos photos', 'Choisissez un style et créez un portrait', 'Retrouvez-le dans votre galerie privée'] }[language]
       : gallery ? t.steps : []).map(step => <li key={step}>{step}</li>)}</ol></section>}
     <section className="portrait-studio" id="studio">
-      <GenerationWallet locale={locale} generating={processing} />
+      <GenerationWallet locale={locale} language={language} generating={processing} />
       {(!gallery || gallery.scenes.length < previewLimit) && !confirming && <form onSubmit={continueToConfirm}>
         <h2>{t.form}</h2>
         <fieldset disabled={processing || !draftReady}>

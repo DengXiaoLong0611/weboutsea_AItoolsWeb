@@ -2,10 +2,12 @@ export function confirmationDestination(type: string | null): string | null {
   return type === "signup" ? "/" : type === "recovery" ? "/auth/update-password" : null;
 }
 export function authDestination(value: unknown) {
+  if (typeof value === "string" && /^\/account\?lang=(en|zh|es|fr)$/.test(value)) return value;
+  if (typeof value === "string" && /^\/en\/tools\/pet-portrait(?:\/photos)?\?lang=(es|fr)$/.test(value)) return value;
   switch (value) {
-    case "/account?lang=en":
-    case "/account?lang=zh":
     case "/tools/hand-drawn-photo/":
+    case "/en/tools/hand-drawn-photo/":
+    case "/zh/tools/hand-drawn-photo/":
     case "/en/tools/pet-portrait":
     case "/zh/tools/pet-portrait":
     case "/en/tools/pet-portrait/photos":

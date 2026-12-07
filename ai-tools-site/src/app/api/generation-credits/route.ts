@@ -1,4 +1,5 @@
 import { GenerationCreditsError, generationBalance, generationCheckout, generationCreditsEnabled, generationUser } from '@/lib/creem/generation-credits';
+import { accountLanguage } from '@/lib/account-language';
 
 const headers = { 'Cache-Control': 'private, no-store' };
 const json = (data: unknown, status = 200) => Response.json(data, { status, headers });
@@ -24,10 +25,12 @@ export async function POST(request: Request) {
   try {
     const user = await generationUser();
     const body = await request.json();
-    const locale = body?.locale === 'zh' ? 'zh' : 'en';
+    const language = accountLanguage(body?.locale);
+    const locale = language === 'zh' ? 'zh' : 'en';
     const tool = body?.tool === 'hand-drawn-photo' ? 'hand-drawn-photo' : 'pet-portrait';
     const successUrl = new URL(`/${locale}/tools/${tool}`, origin);
     successUrl.searchParams.set('purchase', 'generation-credits');
+    if (language === 'es' || language === 'fr') successUrl.searchParams.set('lang', language);
     return json({ url: await generationCheckout(user, successUrl.href) });
   } catch (error) { return failure(error); }
 }
