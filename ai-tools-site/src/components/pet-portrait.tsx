@@ -482,6 +482,12 @@ export default function PetPortrait({ locale, mode = 'main', home = false }: { l
       <div>
         <h1>{t.title}</h1>
         <p>{t.description}</p>
+        {home && <p>{{
+          en: 'Remembering a pet you miss? Use a favorite photo of them to make a keepsake together, even if you never had a photo together.',
+          zh: '想纪念一只离开你身边的宠物？即使从未拍过合照，也可以用珍藏的单照做一张人宠纪念肖像。',
+          es: '¿Echas de menos a tu mascota? Crea un retrato con una de sus fotos favoritas, aunque nunca os hayáis hecho una foto juntos.',
+          fr: 'Votre animal vous manque ? Créez un portrait souvenir à partir d’une photo que vous aimez, même si vous n’avez jamais posé ensemble.',
+        }[language]}</p>}
         <div className="portrait-hero-actions">
           <a className="portrait-button" href="#studio">{t.start}</a>
           <button type="button" className="portrait-button secondary" onClick={() => void copyShareLink()}>{t.copyLink}</button>
