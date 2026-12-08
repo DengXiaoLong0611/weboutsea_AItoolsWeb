@@ -11,7 +11,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     description: "用你和宠物的两张单照制作一张 AI 合照。即使从未拍过合照，也能用珍藏的照片纪念你们的陪伴。",
   } : {
     title: "Pet With Me: AI Portraits of You and Your Pet",
-    description: "Turn two separate photos into one AI portrait of you and your pet. Make a keepsake with a favorite photo, including a memorial portrait for a pet you miss.",
+    description: "No photo together with your pet? Turn a photo of you and a photo of your pet into one AI portrait. Choose a style and make a keepsake worth framing.",
   };
 }
 
