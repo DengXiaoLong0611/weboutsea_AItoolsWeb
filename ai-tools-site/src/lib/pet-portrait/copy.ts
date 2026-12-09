@@ -1,5 +1,10 @@
 export const copy = {
   en: {
+    advanced: "Advanced options",
+    extraRequestLabel: "Extra request (optional)",
+    extraRequestExample: "Keep my dog’s red collar.",
+    extraRequestHint: "Leave this blank to use the selected look. Any details you describe take priority.",
+    extraRequest: "Enter one extra request of up to 200 characters.",
     progress: { preparing: 'Preparing your photos', uploading: 'Uploading photos and submitting the task', retrying: 'Submitting the retry', queued: 'Waiting in the generation queue', processing: 'Creating the portrait preview', loading: 'Loading the preview' },
     saveRecovery: 'Save a private recovery link', revokeRecovery: 'Revoke recovery link', recoveryNotice: 'Keep this link private: it grants access to this gallery for 7 days. A new link replaces the old one. Image retention still applies.', recovery: 'This recovery link is invalid, expired or revoked.',
     stillProcessing: 'Your task is saved. Refreshing this page will reconnect to it; please do not submit again.', reviewRequired: 'The provider outcome needs review. To avoid a duplicate charge, generation has not been retried. Please contact support.', retryUnavailable: 'This task cannot be safely retried, has expired, or has reached its retry limit.',
@@ -18,6 +23,11 @@ export const copy = {
     unavailable: 'The studio is currently unavailable.', files: 'Choose readable JPG, PNG or WebP photos for the selected portrait subjects.', limit: 'This look or the daily preview allocation has already been used.', generation: 'This portrait could not be generated.', storage: 'This portrait could not be saved.', paymentUnavailable: 'Could not confirm or open checkout. Try again later.', selection: 'Select an available portrait.',
   },
   zh: {
+    advanced: "高级选项",
+    extraRequestLabel: "补充要求（选填）",
+    extraRequestExample: "例如：保留狗狗的红色项圈。",
+    extraRequestHint: "留空将使用所选风格。填写后，会优先按你描述的画面细节生成。",
+    extraRequest: "请输入一条不超过 200 字符的补充要求。",
     progress: { preparing: '正在准备照片', uploading: '正在上传照片并提交任务', retrying: '正在提交重试', queued: '已排队，等待生成', processing: '正在生成肖像预览', loading: '正在读取预览' },
     saveRecovery: '保存私有找回链接', revokeRecovery: '撤销找回链接', recoveryNotice: '请私密保存：持有此链接的人可在 7 天内访问此相册。生成新链接会替换旧链接，图片仍受保留期限限制。', recovery: '找回链接无效、已过期或已撤销。',
     stillProcessing: '任务已保存，刷新页面可重新查看进度，请勿重复提交。', reviewRequired: '这项任务的上游结果需要核查。为避免重复计费，未再次生成，请联系支持。', retryUnavailable: '此任务无法安全重试、已经过期或已达到重试上限。',
@@ -36,6 +46,11 @@ export const copy = {
     unavailable: '工作室暂不可用。', files: '请为所选肖像主角上传可读取的 JPG、PNG 或 WebP 图片。', limit: '该场景已申请生成，或今天的免费预览额度已用完。', generation: '这张合照生成失败。', storage: '这张合照保存失败。', paymentUnavailable: '无法打开或确认支付，请稍后再试。', selection: '请选择可购买的照片。',
   },
   es: {
+    advanced: "Opciones avanzadas",
+    extraRequestLabel: "Petición adicional (opcional)",
+    extraRequestExample: "Conserva el collar rojo de mi perro.",
+    extraRequestHint: "Déjalo en blanco para usar el estilo elegido. Los detalles que describas tendrán prioridad.",
+    extraRequest: "Introduce una sola petición de hasta 200 caracteres.",
     progress: { preparing: 'Preparando tus fotos', uploading: 'Subiendo las fotos y enviando la tarea', retrying: 'Enviando el reintento', queued: 'En cola para generar', processing: 'Generando la vista previa', loading: 'Cargando la vista previa' },
     saveRecovery: 'Guardar enlace privado', revokeRecovery: 'Revocar enlace', recoveryNotice: 'Guarda este enlace en privado. Permite acceder durante 7 días y sustituye al anterior. Se aplica el plazo de conservación de imágenes.', recovery: 'Enlace inválido, caducado o revocado.',
     stillProcessing: 'La tarea está guardada. Actualiza para consultar su estado; no la envíes de nuevo.', reviewRequired: 'El resultado requiere revisión. No se ha repetido la generación para evitar otro cargo. Contacta con soporte.', retryUnavailable: 'No se puede reintentar esta tarea de forma segura o ha caducado.',
@@ -54,6 +69,11 @@ export const copy = {
     unavailable: 'El estudio no está disponible por el momento.', files: 'Elige fotos válidas en JPG, PNG o WebP para los protagonistas seleccionados.', limit: 'Este estilo o el cupo diario ya se ha usado.', generation: 'No se pudo crear este retrato.', storage: 'No se pudo guardar este retrato.', paymentUnavailable: 'No se pudo abrir o confirmar el pago. Inténtalo más tarde.', selection: 'Selecciona un retrato disponible.',
   },
   fr: {
+    advanced: "Options avancées",
+    extraRequestLabel: "Demande supplémentaire (facultatif)",
+    extraRequestExample: "Garder le collier rouge de mon chien.",
+    extraRequestHint: "Laissez ce champ vide pour utiliser le style choisi. Les détails que vous décrivez sont prioritaires.",
+    extraRequest: "Saisissez une seule demande de 200 caractères maximum.",
     progress: { preparing: 'Préparation des photos', uploading: 'Envoi des photos et de la tâche', retrying: 'Envoi de la nouvelle tentative', queued: 'En file d’attente', processing: 'Création de l’aperçu', loading: 'Chargement de l’aperçu' },
     saveRecovery: 'Enregistrer un lien privé', revokeRecovery: 'Révoquer le lien', recoveryNotice: 'Gardez ce lien privé. Il donne accès pendant 7 jours et remplace le précédent. La durée de conservation des images reste applicable.', recovery: 'Lien invalide, expiré ou révoqué.',
     stillProcessing: 'La tâche est enregistrée. Actualisez pour la retrouver sans la soumettre à nouveau.', reviewRequired: 'Le résultat doit être vérifié. La génération n’a pas été répétée afin d’éviter une nouvelle facturation. Contactez le support.', retryUnavailable: 'Cette tâche ne peut pas être relancée en sécurité ou a expiré.',

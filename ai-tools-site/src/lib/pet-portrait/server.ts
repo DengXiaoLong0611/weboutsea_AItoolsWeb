@@ -7,7 +7,7 @@ import { screenGenerationPrompt } from '../creem/moderation';
 import { debitGeneration, GenerationCreditsError, generationCreditsEnabled, reverseGeneration, type GenerationAuthorization } from '../creem/generation-credits';
 import { createVisitorIdentity } from '../pet-photo/credits';
 import { supabaseFetch } from '../supabase/transport';
-import { isScene, portraitPrompt, priceInCents, referenceRoles, scenes, type Scene } from './catalog';
+import { customizedPortraitPrompt, isScene, portraitPrompt, portraitRequestLimit, priceInCents, referenceRoles, scenes, type Scene } from './catalog';
 
 export const visitorCookie = 'pet_portrait_gallery';
 const imageLimit = 1_800_000;
@@ -124,12 +124,17 @@ function createPortraitStore(token?: string, workerVisitor?: string) {
     async createJob(scene: Scene, files: FormData, idempotencyKey: string,
       authorize?: (prompt: string, reference: string) => Promise<GenerationAuthorization>) {
       if (!/^[A-Za-z0-9._:-]{8,128}$/.test(idempotencyKey)) throw new PortraitError('selection', 400);
+      const requests = files.getAll('extraRequest');
+      const extraRequest = requests[0] ?? '';
+      if (requests.length > 1 || typeof extraRequest !== 'string' || extraRequest.trim().length > portraitRequestLimit) {
+        throw new PortraitError('extraRequest', 400);
+      }
       const images = await Promise.all(referenceRoles(scene).map(name => normalize(files.get(name))));
       const referenceKey = createHash('sha256').update(images.join('\n')).digest('hex');
       const retention = Number(process.env.PET_PORTRAIT_RETENTION_DAYS ?? 30);
       const expires = new Date(Date.now() + (Number.isSafeInteger(retention) && retention > 0 ? retention : 30) * 86400_000).toISOString();
       const id = randomUUID();
-      const prompt = portraitPrompt(scene);
+      const prompt = customizedPortraitPrompt(scene, extraRequest);
       const authorization = await authorize?.(prompt, `pet-portrait:${id}`);
       const { data, error } = await db.rpc('create_pet_portrait_job', {
         p_id: id, p_visitor: visitor.id, p_scene: scene, p_key: idempotencyKey, p_reference: referenceKey,

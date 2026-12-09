@@ -4,7 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
 import { copy, type PortraitLanguage } from '@/lib/pet-portrait/copy';
-import { priceInCents, sceneIds, scenes, sceneName, previewQueue, previewLimit, referenceRoles, type PortraitCategory, type PortraitSubjects, type Scene } from '@/lib/pet-portrait/catalog';
+import { priceInCents, sceneIds, scenes, sceneName, portraitRequestLimit, previewQueue, previewLimit, referenceRoles, type PortraitCategory, type PortraitSubjects, type Scene } from '@/lib/pet-portrait/catalog';
 import { restorePortraitDraft } from '@/lib/pet-portrait/workflow';
 import { portraitUploadLimits, validatePortraitPhoto } from '@/lib/pet-portrait/upload';
 import './pet-portrait.css';
@@ -91,6 +91,7 @@ export default function PetPortrait({ locale, mode = 'main', home = false }: { l
   const [photoErrors, setPhotoErrors] = useState<{ person: string; pet: string }>({ person: '', pet: '' });
   const [photoWarnings, setPhotoWarnings] = useState<{ person: string; pet: string }>({ person: '', pet: '' });
   const [confirming, setConfirming] = useState(false);
+  const [extraRequest, setExtraRequest] = useState('');
   const [dragTarget, setDragTarget] = useState<'person' | 'pet'>();
   const [failedJobId, setFailedJobId] = useState('');
   const dialog = useRef<HTMLDialogElement>(null);
@@ -313,6 +314,7 @@ export default function PetPortrait({ locale, mode = 'main', home = false }: { l
         if (referenceRoles(scene).includes('person') && person) payload.append('person', person, 'person.jpg');
         payload.append('pet', pet, 'pet.jpg');
         payload.append('scene', scene);
+        if (extraRequest.trim()) payload.append('extraRequest', extraRequest.trim());
         const idempotencyKey = crypto.randomUUID();
         const { job } = await request<{ job: Job }>(
           api + '?action=job',
@@ -400,6 +402,7 @@ export default function PetPortrait({ locale, mode = 'main', home = false }: { l
       setSelected([]);
       setPersonFile(undefined);
       setPetFile(undefined);
+      setExtraRequest('');
       setPersonPreview('');
       setPetPreview('');
       setJobs([]); setMonitoring(false); setFailedJobId(''); setRecoveryLink('');
@@ -576,6 +579,14 @@ export default function PetPortrait({ locale, mode = 'main', home = false }: { l
               {language === 'zh' ? '浏览全部风格 →' : 'Browse all looks →'}
             </Link>
           </div>
+          <details className="portrait-advanced">
+            <summary>{t.advanced}</summary>
+            <label htmlFor="portrait-extra-request">{t.extraRequestLabel}</label>
+            <textarea id="portrait-extra-request" rows={2} maxLength={portraitRequestLimit}
+              value={extraRequest} placeholder={t.extraRequestExample} aria-describedby="portrait-extra-hint"
+              onChange={event => setExtraRequest(event.target.value)} />
+            <p id="portrait-extra-hint">{t.extraRequestHint}</p>
+          </details>
           <p>{t.consent}</p><button className="portrait-button" disabled={!gallery || !selectedLook || (needsPerson && !personFile) || !petFile}>{t.continue}</button>
         </fieldset>
       </form>}
@@ -588,6 +599,7 @@ export default function PetPortrait({ locale, mode = 'main', home = false }: { l
             </figure>)}
         </div>
         <p><strong>{t.look}:</strong> {selectedLook && name(selectedLook)}</p>
+        {extraRequest.trim() && <p className="portrait-confirm-request"><strong>{t.extraRequestLabel}</strong> {extraRequest.trim()}</p>}
         <div className="portrait-confirm-actions">
           <button type="button" className="portrait-button secondary" onClick={() => setConfirming(false)}>{t.backStep}</button>
           <button type="button" className="portrait-button" disabled={processing} onClick={() => void generate()}>{t.startGeneration}</button>

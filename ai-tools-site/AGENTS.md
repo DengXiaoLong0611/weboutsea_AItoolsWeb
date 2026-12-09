@@ -4,6 +4,12 @@
 
 其中，整个工具栈的所有 AI 生成等待流程（包括未来新增工具）都必须提供明确的动态等待反馈或进度指示器；有真实进度显示真实进度，无真实进度使用循环动画，避免用户误认为网页卡顿。
 
+## 仓库 Skills
+
+按任务读取 [Vercel 发布](../.agents/skills/deploying-pet-with-me/SKILL.md)、[Supabase 认证和肖像任务](../.agents/skills/maintaining-supabase-portraits/SKILL.md)、[Creem 支付与点数](../.agents/skills/operating-creem-checkout/SKILL.md) 或 [响应式体验与试用转化](../.agents/skills/designing-portrait-conversion/SKILL.md)。
+
+在相关实现与流程变动时同步更新对应 Skill。以后合并本地 Skills 时，用当前代码和线上配置核对差异，将可复用方法合入对应目录，并保留有用的历史记录。
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know

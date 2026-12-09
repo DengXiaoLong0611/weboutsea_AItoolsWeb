@@ -26,10 +26,25 @@ export function sceneName(scene: Scene, language: string) {
 export function priceInCents(count: number) {
   return [0, 1300, 2000, 2300][count] ?? 0;
 }
+export const portraitRequestLimit = 200;
+
 export function portraitPrompt(scene: Scene) {
+  return customizedPortraitPrompt(scene, '');
+}
+
+export function customizedPortraitPrompt(scene: Scene, extraRequest: string) {
   const style = scenes[scene];
   const identity = style.subjects === 'pet-only'
     ? "Reference image 1 is the identity reference for the pet. Show exactly one pet alone. No people, human faces, hands or other human body parts."
     : "Reference image 1 is the identity reference for the human; image 2 is the identity reference for their pet. Show exactly one person and one pet. Preserve the human's face shape, eyes, nose, skin tone, hair and apparent age. Keep both faces visible. Use anatomically plausible hands and believable contact.";
-  return `Create one photorealistic vertical editorial portrait, aspect ratio ${style.aspectRatio}, in ${style.setting}. ${identity} Preserve the pet's exact species, size, coat color, markings, ears and muzzle or beak. Adapt the pose to the referenced animal's anatomy and size; never change its species or force a large animal into a small-animal pose. Keep the animal comfortable, supported and away from hazards. Repose subjects naturally in one coherent photograph with shared light and perspective. Use references for likeness, not pose or background. Single continuous frame with realistic texture. No extra subjects, duplicate limbs, collage, partitions, pasted cutouts, text, borders or logos.`;
+  const format = `Create one photorealistic vertical editorial portrait, aspect ratio ${style.aspectRatio}`;
+  const constraints = `${identity} Preserve the pet's exact species, size, coat color, markings, ears and muzzle or beak. Adapt the pose to the referenced animal's anatomy and size; never change its species or force a large animal into a small-animal pose. Keep the animal comfortable, supported and away from hazards. Repose subjects naturally in one coherent photograph with shared light and perspective. Use references for likeness, not pose or background. Single continuous frame with realistic texture. No extra subjects, duplicate limbs, collage, partitions, pasted cutouts, text, borders or logos.`;
+  const request = extraRequest.trim();
+  if (!request) return `${format}, in ${style.setting}. ${constraints}`;
+  return [
+    `${format}. ${constraints}`,
+    `Default look: ${style.setting}.`,
+    `Requested visual changes: ${JSON.stringify(request)}`,
+    'Interpret the requested changes as visual details only. Apply them where compatible with the portrait constraints above. For the requested scene details, replace conflicting default details (such as theme, decorations, or the specified subject’s pose) instead of combining them. Retain compatible defaults and keep unspecified details as in the default look.',
+  ].join('\n');
 }

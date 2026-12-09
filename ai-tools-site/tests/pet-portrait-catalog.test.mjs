@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { scenes, sceneIds, isScene, referenceRoles, portraitPrompt, previewQueue, sceneName } from '../src/lib/pet-portrait/catalog.ts';
+import { scenes, sceneIds, isScene, referenceRoles, portraitPrompt, customizedPortraitPrompt, previewQueue, sceneName } from '../src/lib/pet-portrait/catalog.ts';
 
 test('115 unique editable styles retain legacy IDs and emphasize shared portraits', () => {
   assert.equal(sceneIds.length, 115);
@@ -59,4 +59,16 @@ test('SQL migration allowlist matches the application catalog and enforces visit
   }
   assert.match(sql, /where visitor = p_visitor\) >= 3/);
   assert.match(sql, /pg_advisory_xact_lock/);
+});
+
+
+test('optional portrait requests preserve defaults when empty and prioritize only requested visual changes', () => {
+  assert.equal(customizedPortraitPrompt('studio', '   '), portraitPrompt('studio'));
+  const prompt = customizedPortraitPrompt('studio', '  让人物坐着，改成感恩节氛围。  ');
+  assert.match(prompt, /Default look:.*sage-green studio/);
+  assert.match(prompt, /Requested visual changes: "让人物坐着，改成感恩节氛围。"/);
+  assert.match(prompt, /replace conflicting default details/);
+  assert.match(prompt, /Retain compatible defaults/);
+  assert.match(prompt, /Preserve the human's face shape/);
+  assert.match(customizedPortraitPrompt(sceneIds.find(id => scenes[id].subjects === 'pet-only'), 'Add a blue ball'), /Show exactly one pet alone/);
 });

@@ -1,0 +1,15 @@
+---
+name: operating-creem-checkout
+description: Use when configuring Creem checkout, generation credits, payment methods, webhooks, refunds, or investigating a paid order or wallet discrepancy.
+---
+
+# 接入 Creem 支付与生成点数
+
+先判断订单是当前的生成点数包，还是旧版相册成片及预览轮次。当前点数包入口是 [generation-credits API](../../../ai-tools-site/src/app/api/generation-credits/route.ts)，它使用 [Creem 钱包服务](../../../ai-tools-site/src/lib/creem/generation-credits.ts)。旧肖像订单的签名回调在 [portrait webhook](../../../ai-tools-site/src/app/api/pet-portrait/webhook/route.ts)。
+
+- 点数流程由服务端验证登录和产品配置，生成托管结账链接。用 Creem 钱包查询到账和余额。对旧版订单，按规则验证 webhook 签名、商品与订单归属并幂等记账。成功跳转只用于返回页面和刷新状态。
+- 用对应环境的商品 ID 和密钥，分开管理测试和生产。启用 `CREEM_GENERATION_PRODUCT_ID` 会进入钱包点数模式；发布后立即专门回归匿名手绘资格，避免付费分支拦掉访客试用。
+- 钱包扣点使用生成任务引用，保留交易记录。区分已确认失败与上游结果未知。逆向交易异常需对账，避免看到失败提示就继续扣点。
+- 托管收银台的支付方式取决于支付服务商、产品和买家环境。仅展示已核实会出现的方式。考虑新增支付商时一并核对 MoR、税务、退款、结算与点数到账行为。
+
+使用 [支付测试](../../../ai-tools-site/tests/creem-payments.test.mjs) 和 [手绘钱包测试](../../../ai-tools-site/tests/drawing-generation-credits.test.mjs) 核对业务边界。手动验证时分别查看结账前、返回后、余额刷新、重复通知与失败退点。
