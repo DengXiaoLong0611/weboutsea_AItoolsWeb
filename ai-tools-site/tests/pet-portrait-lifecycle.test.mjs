@@ -118,3 +118,45 @@ test('delivery retries reuse the saved provider result without generating again'
   assert.equal(result.errorCode, 'delivery');
   assert.equal(result.canRetry, true);
 });
+
+test('an anonymous wallet-mode portrait reserves a trial before generation and refunds a known rejection', async () => {
+  const job = { id: 'guest-preview', visitor, scene: 'studio', status: 'processing', retry_count: 0,
+    prompt: 'saved guest prompt', parameters: { guestPreview: true } };
+  const steps = [];
+  const db = {
+    storage: { from: () => ({ download: async () => ({ data: new Blob(['reference']), error: null }) }) },
+    from: () => rowsQuery([{ ...job }], value => Object.assign(job, value)),
+    rpc: async () => ({ data: [{ ...job }], error: null }),
+  };
+  const store = loadPortraitServer(db, {
+    generationCredits: { generationCreditsEnabled: () => true, debitGeneration: () => assert.fail('guest must not debit Creem') },
+    moderate: async prompt => { assert.equal(prompt, job.prompt); steps.push('moderate'); return { allowed: true }; },
+    drawingCredits: () => ({ acquire: async (id, user) => {
+      assert.equal(id, visitor);
+      assert.equal(user, null);
+      steps.push('reserve');
+      return { settle: async success => steps.push(success ? 'consume' : 'refund') };
+    } }),
+    generate: async () => { steps.push('generate'); throw new ProviderRejected('known rejection'); },
+  }).portraitStore('test-token');
+  assert.equal((await store.processJob(job.id)).errorCode, 'provider_rejected');
+  assert.deepEqual(steps, ['moderate', 'reserve', 'generate', 'refund']);
+});
+
+test('an exhausted guest trial cannot call the image provider or debit the wallet', async () => {
+  const job = { id: 'guest-preview', visitor, scene: 'studio', status: 'processing', retry_count: 0,
+    parameters: { guestPreview: true } };
+  const db = {
+    storage: { from: () => ({ download: async () => ({ data: new Blob(['reference']), error: null }) }) },
+    from: () => rowsQuery([{ ...job }], value => Object.assign(job, value)),
+    rpc: async () => ({ data: [{ ...job }], error: null }),
+  };
+  const store = loadPortraitServer(db, {
+    generationCredits: { generationCreditsEnabled: () => true, debitGeneration: () => assert.fail('guest must not debit Creem') },
+    drawingCredits: () => ({ acquire: async () => ({ reason: 'login' }) }),
+    generate: () => assert.fail('exhausted guest must not generate'),
+  }).portraitStore('test-token');
+  const result = await store.processJob(job.id);
+  assert.equal(result.errorCode, 'creditsLogin');
+  assert.equal(result.canRetry, false);
+});

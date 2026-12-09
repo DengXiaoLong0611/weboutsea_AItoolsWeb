@@ -64,12 +64,12 @@ export default function LookGallery({ locale, looks }: { locale: 'en' | 'zh'; lo
         <Link href={`/${locale}/tools/pet-portrait${languageQuery}`} className="look-gallery-back">
           {locale === 'zh' ? '← 返回合照工作室' : '← Back to studio'}
         </Link>
-        <nav><Link href={`/${locale}${languageQuery}`}>Pet With Me</Link> · <Link href={`/${locale}${languageQuery}#how-it-works`}>How it works</Link> · <Link href={`/${locale}/tools/pet-portrait/photos${languageQuery}`}>Create ↗</Link></nav><p className="look-gallery-eyebrow">PET WITH ME · PORTRAIT LOOKS</p>
+        <nav><Link href={`/${locale}${languageQuery}`}>Pet With Me</Link> · <Link href={`/${locale}${languageQuery}#how`}>How it works</Link> · <Link href={`/${locale}/tools/pet-portrait/photos${languageQuery}`}>Create ↗</Link></nav><p className="look-gallery-eyebrow">PET WITH ME · PORTRAIT LOOKS</p>
         <h1>{locale === 'zh' ? '找到你喜欢的那一幕' : 'Find your favorite scene'}</h1>
         <p className="look-gallery-intro">
           {locale === 'zh'
-            ? '先浏览场景效果，再选一个开始制作。每次最多生成 3 张预览。'
-            : 'Browse the scenes, then choose one to get started. Preview up to 3 portraits.'}
+            ? '先看风格，再选一个开始制作。首张带水印预览免费，无需注册。'
+            : 'Choose a look to get started. Your first watermarked preview is free, with no account needed.'}
         </p>
       </header>
 

@@ -15,6 +15,15 @@ function fail(error: unknown) {
 }
 
 
+async function portraitWalletUser() {
+  if (!generationCreditsEnabled()) return null;
+  try { return await generationUser(); }
+  catch (error) {
+    if (error instanceof GenerationCreditsError && error.code === 'creditsLogin') return null;
+    throw error;
+  }
+}
+
 async function portraitPurchases(store: ReturnType<typeof portraitStore>, checkout?: string | null) {
  const auth=await supabaseServer();const result=await auth?.auth.getUser();
  if(result?.data.user?.app_metadata?.portrait_admin===true)return store.gallery();
@@ -43,13 +52,17 @@ export async function GET(request: NextRequest) {
       }
       throw new PortraitError('missing', 404);
     }
-    const [scenes, paid] = await Promise.all([
+    const creditMode = generationCreditsEnabled();
+    const [scenes, paid, user] = await Promise.all([
       store.gallery(),
       portraitPurchases(store, query.get('checkout')),
+      portraitWalletUser(),
     ]);
     const mailbox = process.env.PET_PORTRAIT_PRINT_EMAIL?.trim();
     const printEmail = mailbox && /^[\w.+-]+@[\w.-]+\.[a-z]{2,}$/i.test(mailbox) ? mailbox : null;
-    const response = json({ scenes, paid, checkout: checkoutEnabled(), printEmail, creditMode: generationCreditsEnabled() });
+    const trial = creditMode && !user ? await store.guestTrial().catch(() => null) : null;
+    const response = json({ scenes, paid, checkout: checkoutEnabled(), printEmail, creditMode, signedIn: Boolean(user),
+      guestPreview: trial ? (trial.busy ? 'busy' : trial.freeRemaining ? 'available' : 'used') : 'unavailable' });
     if (token !== store.visitor.token) response.cookies.set(visitorCookie, store.visitor.token, {
       httpOnly: true, secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax', path: '/', maxAge: 60 * 60 * 24 * 365,
@@ -80,6 +93,7 @@ export async function POST(request: NextRequest) {
       await store.revokeRecoveryLink(); return json({ revoked: true });
     }
     if (request.nextUrl.searchParams.get('action') === 'checkout') {
+      if (generationCreditsEnabled()) await generationUser();
       const body = await bodyRequest.json().catch(() => null);
       const scenes: unknown = body?.scenes;
       if (!Array.isArray(scenes) || scenes.length < 1 || scenes.length > 3 || !scenes.every(isScene) ||
@@ -101,10 +115,16 @@ export async function POST(request: NextRequest) {
     if (request.nextUrl.searchParams.get('action') === 'job') {
       const idempotencyKey = request.headers.get('idempotency-key');
       if (!idempotencyKey) throw new PortraitError('selection', 400);
-      const user = generationCreditsEnabled() ? await generationUser() : null;
+      const user = await portraitWalletUser();
+      const guestPreview = generationCreditsEnabled() && !user;
+      if (guestPreview) {
+        const trial = await store.guestTrial().catch(() => { throw new PortraitError('trialUnavailable', 503); });
+        if (trial.busy) throw new PortraitError('trialBusy', 429);
+        if (!trial.freeRemaining) throw new PortraitError('creditsLogin', 401);
+      }
       const job = await store.createJob(scene, form, idempotencyKey, user
         ? (prompt, reference) => authorizeGeneration(user, prompt, reference)
-        : undefined);
+        : undefined, guestPreview);
       if (job.status === 'queued') after(() => store.processJob(job.id));
       return json({ job });
     }

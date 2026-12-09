@@ -1,6 +1,6 @@
 const portraitHelp = {
   "en": [
-    "No account or card needed to browse styles and prepare your photos.",
+    "First preview free, with a watermark. No account or card needed.",
     "Frequently asked questions",
     "From separate photos to one portrait",
     "Example photos",
@@ -11,15 +11,15 @@ const portraitHelp = {
     ],
     [
       "Do I need an account or credit card to start?",
-      "You can browse styles and prepare photos without either. Sign in and use generation credits when you’re ready to create your portrait."
+      "Your first watermarked preview is free without an account or card. Sign in to create more portraits with credits."
     ],
     [
       "When are credits used?",
-      "One successful portrait or AI illustration costs 1 credit. Your prompt is checked before any debit. If a generation fails after a debit, we attempt to return the credit."
+      "After the free preview, a successful portrait uses 1 generation credit. Your prompt is checked before any debit. If a generation fails after a debit, we attempt to return the credit."
     ],
     [
       "Can I download my portrait again?",
-      "Yes. Download the watermark-free image from your private gallery. Downloads and repeat downloads use no credits. A new generation uses 1 credit."
+      "Yes. Once you have a watermark-free portrait, you can download it again from your private gallery without using credits."
     ],
     [
       "Do frames and albums use credits?",
@@ -27,7 +27,7 @@ const portraitHelp = {
     ]
   ],
   "zh": [
-    "免费浏览风格、准备照片，无需注册或信用卡。",
+    "首张带水印预览免费，无需注册或绑卡。",
     "常见问题",
     "从两张单照到一张合照",
     "示例原始照片",
@@ -38,7 +38,7 @@ const portraitHelp = {
     ],
     [
       "开始使用需要账号或信用卡吗？",
-      "浏览风格和准备照片无需账号或信用卡。准备生成时再登录，并使用生成点数。"
+      "首张带水印预览免费，无需注册或绑卡。登录后可用点数继续制作。"
     ],
     [
       "什么时候扣点？",
@@ -65,15 +65,15 @@ const portraitHelp = {
     ],
     [
       "¿Necesito una cuenta o tarjeta para empezar?",
-      "Explora los estilos y prepara tus fotos sin cuenta ni tarjeta. Inicia sesión y usa créditos al generar."
+      "La primera vista previa con marca de agua es gratis, sin cuenta ni tarjeta. Inicia sesión para crear más retratos con créditos."
     ],
     [
       "¿Cuándo se usan los créditos?",
-      "Un retrato o una ilustración generados cuestan 1 crédito. Revisamos la solicitud antes del cargo. Si falla después del cargo, intentamos devolver el crédito."
+      "Después de la primera vista previa gratis, cada retrato nuevo cuesta 1 crédito. Revisamos la solicitud antes del cargo. Si falla después del cargo, intentamos devolver el crédito."
     ],
     [
       "¿Puedo descargar mi retrato de nuevo?",
-      "Sí. Tu galería privada ofrece descargas sin marca de agua y sin coste en créditos. Generar otra imagen cuesta 1 crédito."
+      "Una vez que tengas un retrato sin marca de agua, puedes descargarlo de nuevo desde tu galería privada sin usar créditos."
     ],
     [
       "¿Los marcos y álbumes usan créditos?",
@@ -92,15 +92,15 @@ const portraitHelp = {
     ],
     [
       "Faut-il un compte ou une carte pour commencer ?",
-      "Explorez les styles et préparez vos photos sans compte ni carte. Connectez-vous et utilisez vos crédits pour générer le portrait."
+      "Le premier aperçu avec filigrane est gratuit, sans compte ni carte. Connectez-vous pour créer d’autres portraits avec des crédits."
     ],
     [
       "Quand utilise-t-on des crédits ?",
-      "Chaque portrait ou illustration générés coûte 1 crédit. La demande est vérifiée avant le débit. En cas d’échec après le débit, nous tentons de recréditer votre compte."
+      "Après le premier aperçu gratuit, chaque nouveau portrait coûte 1 crédit. La demande est vérifiée avant le débit. En cas d’échec après le débit, nous tentons de recréditer votre compte."
     ],
     [
       "Puis-je télécharger de nouveau mon portrait ?",
-      "Oui. Votre galerie privée permet de télécharger le portrait sans filigrane et sans frais en crédits. Une nouvelle génération coûte 1 crédit."
+      "Une fois le portrait sans filigrane obtenu, vous pouvez le télécharger à nouveau depuis votre galerie privée sans utiliser de crédits."
     ],
     [
       "Les cadres et albums utilisent-ils des crédits ?",

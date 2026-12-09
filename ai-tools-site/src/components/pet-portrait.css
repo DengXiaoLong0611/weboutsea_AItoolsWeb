@@ -488,3 +488,63 @@
 }
 .portrait-studio .portrait-advanced p { margin: .4rem 0 0; font-size: .9rem; }
 .portrait-confirm-request { overflow-wrap: anywhere; }
+
+.portrait-hero-actions .portrait-button.secondary {
+  border-color: transparent;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.portrait-memorial {
+  margin-block: 0 1.5rem;
+  color: var(--pt-quiet);
+}
+.portrait-studio fieldset.portrait-look-picker { margin-block: 1rem 1.5rem; }
+.portrait-look-picker legend { margin-bottom: .65rem; font-weight: 700; }
+.portrait-look-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .65rem;
+}
+.portrait-look-card {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-width: 0;
+  overflow: hidden;
+  cursor: pointer;
+  border: 2px solid var(--pt-line);
+  border-radius: 12px;
+  background: white;
+}
+.portrait-look-card:has(:checked) {
+  border-color: var(--pt-fill);
+  background: #e4efea;
+}
+.portrait-look-card:focus-within { outline: 2px solid var(--pt-fill); outline-offset: 2px; }
+.portrait-look-card input { position: absolute; inset: .55rem auto auto .55rem; accent-color: var(--pt-fill); margin: 0; }
+.portrait-look-card img { display: block; width: 100%; height: auto; aspect-ratio: 5/4; object-fit: cover; }
+.portrait-look-card span { padding: .5rem .6rem; overflow-wrap: anywhere; }
+.portrait-more-looks { margin-top: .7rem; min-height: 44px; padding: 0 .5rem; text-decoration: underline; cursor: pointer; }
+.portrait-upload-title { margin-top: 1rem; }
+.portrait-studio .portrait-photo-count { margin-bottom: .6rem; }
+.portrait-studio .portrait-photo-guide { margin: .65rem 0 0; font-size: .88rem; }
+.portrait-submit { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; }
+.portrait-submit small { color: var(--pt-quiet); }
+.portrait-trial-notice { padding: 1rem; margin-bottom: 1rem; background: #e4efea; border-radius: 12px; }
+.portrait-trial-notice p { margin: 0 0 .55rem; }
+.portrait-results { scroll-margin-top: 1rem; }
+
+@media (max-width: 540px) {
+  .portrait-hero { gap: 1rem; padding-block: 1.5rem; }
+  .portrait-hero p { margin-bottom: .75rem; }
+  .portrait-example { width: 100%; grid-template-columns: minmax(0, 1fr) auto minmax(0, 2.5fr); gap: .4rem; }
+  .portrait-example-inputs { grid-template-columns: 1fr; gap: .25rem; }
+  .portrait-example figure { padding: .3rem; }
+  .portrait-example figcaption { font-size: .7rem; }
+  .portrait-example-plus { width: 1.2rem; height: 1.2rem; font-size: 1rem; }
+  .portrait-example-arrow { transform: none; width: 1.5rem; font-size: 1rem; }
+  .portrait-example-merge > span:last-child { max-width: 3.5rem; font-size: .62rem; }
+  .portrait-look-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .portrait-submit { flex-direction: column; align-items: stretch; }
+  .portrait-submit .portrait-button, .portrait-confirm-actions .portrait-button { min-height: 44px; }
+}

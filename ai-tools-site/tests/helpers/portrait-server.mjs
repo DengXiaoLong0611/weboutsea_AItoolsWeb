@@ -15,7 +15,7 @@ export function loadPortraitServer(db, overrides = {}) {
     PET_PORTRAIT_COOKIE_SECRET: 'a'.repeat(40), PET_PORTRAIT_ENABLED: 'true',
     CREEM_WEBHOOK_SECRET: 'webhook-test-secret', CREEM_PORTRAIT_PRODUCT_ID: 'prod_portraits', CREEM_PREVIEW_PRODUCT_ID: 'prod_previews',
   };
-  const ctx = { exports: {}, Buffer, File, Blob, FormData, URL, AbortSignal, Date, process: { env },
+  const ctx = { exports: {}, console, Buffer, File, Blob, FormData, URL, AbortSignal, Date, process: { env },
     fetch: overrides.fetch || (() => { throw new Error('Unexpected network access'); }),
     require(name) {
       if (name === 'server-only') return {};
@@ -28,6 +28,7 @@ export function loadPortraitServer(db, overrides = {}) {
         editPetPhoto: overrides.generate || (() => { throw new Error('Unexpected paid call'); }),
       };
       if (name === '../pet-photo/credits') return { createVisitorIdentity: () => () => ({ id: '11111111-1111-4111-8111-111111111111', token: 'test-token' }) };
+      if (name === '../pet-photo/credit-store') return { drawingCredits: overrides.drawingCredits || (() => { throw new Error('Unexpected guest trial call'); }) };
       if (name === '../creem/moderation') return { screenGenerationPrompt: overrides.moderate || (async () => ({ allowed: true })) };
       if (name === '../creem/generation-credits') return {
         GenerationCreditsError: class extends Error {},
