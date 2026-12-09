@@ -176,9 +176,9 @@ function refreshAllowance() {
         if (!response.ok) throw new Error(en ? 'The allowance service is temporarily unavailable. Please try again.' : '额度服务暂不可用，请稍后再试。');
       const info = await response.json();
       if (info.wallet) {
-        setText('.intro div p:last-of-type', en ? 'Each illustration uses 1 generation credit.' : '每次手绘生成使用 1 点。');
+        setText('.intro div p:last-of-type', en ? 'Try one illustration free before signing in. After signing in, each illustration uses 1 credit.' : '免登录可免费试用一次，登录后每次手绘生成使用 1 点。');
         setText('#drawing-form > .drawing-help:last-of-type', en ? 'If generation fails, the service attempts to return the credit.' : '生成失败时，系统会尝试退回点数。');
-        login.hidden = info.signedIn;
+        login.hidden = info.signedIn || info.freeRemaining > 0;
         login.href = `/auth/login?lang=${en ? 'en' : 'zh'}&next=${encodeURIComponent(toolPath)}`;
         purchase.hidden = !info.signedIn;
         purchase.querySelector('a')?.setAttribute('hidden', '');
@@ -189,7 +189,9 @@ function refreshAllowance() {
         }
         allowanceText.textContent = info.signedIn
           ? (en ? `${info.paidRemaining} credits · 1 per generation` : `剩余 ${info.paidRemaining} 点 · 每次生成扣 1 点`)
-          : (en ? 'Sign in to use generation credits.' : '登录后即可使用生成点数。');
+          : info.freeRemaining > 0
+            ? (en ? '1 free generation available. No sign-in required.' : '剩余 1 次免费试用，无需登录。')
+            : (en ? 'Free trial used. Sign in to continue.' : '免费试用已用完，请登录后继续。');
         return info;
       }
       login.hidden = info.signedIn || info.freeRemaining > 0;
@@ -235,35 +237,28 @@ form.addEventListener('submit', async event => {
   const payload = new FormData(form);
   const buttonText = submit.textContent;
   const startedAt = Date.now();
-  loading.hidden = false;
-  elapsed.textContent = en ? 'Waiting 0 seconds' : '已等待 0 秒';
-  submit.textContent = en ? 'Generating…' : '正在生成…';
-  const waitingTimer = setInterval(() => {
-    const seconds = Math.floor((Date.now() - startedAt) / 1000);
-    elapsed.textContent = en ? `Waiting ${seconds} seconds` : `已等待 ${seconds} 秒`;
-    if (seconds >= 60) status.textContent = en ? 'Still generating. This is taking longer than usual. Keep the page open and do not submit again.' : '仍在生成，等待时间比平时稍长。请保持页面打开，不要重复提交。';
-  }, 1000);
+  let waitingTimer;
   submit.disabled = true;
   fileInput.disabled = true;
   form.querySelector('select').disabled = true;
   form.setAttribute('aria-busy', 'true');
-  login.hidden = true;
-  status.textContent = en ? 'Drawing your image. This usually takes several seconds. Keep the page open and do not submit again…' : '正在绘制，通常需要几十秒，请保持页面打开，不要重复提交……';
   try {
     const info = await refreshAllowance();
     if (info.busy) throw new Error(en ? 'An image is already being generated. Please wait for it to finish.' : '已有图片正在生成，请等待完成。');
     if (info.freeRemaining + info.paidRemaining === 0) {
-      if (info.wallet) {
-        status.textContent = info.signedIn
-          ? (en ? 'Buy credits to generate an image.' : '请先购买点数。')
-          : (en ? 'Sign in to generate an image.' : '请先登录。');
-        return;
-      }
-      status.textContent = info.signedIn
-        ? (en ? 'Free credits are used up. Purchases are not available yet.' : '免费额度已用完，购买功能尚未开放，目前暂不收款。')
-        : (en ? 'Please sign in to use the remaining free generation.' : '请先登录，继续使用免费生成额度。');
+      status.textContent = info.wallet && info.signedIn
+        ? (en ? 'Buy credits to generate an image.' : '请先购买点数。')
+        : allowanceText.textContent;
       return;
     }
+    loading.hidden = false;
+    elapsed.textContent = en ? 'Waiting 0 seconds' : '已等待 0 秒';
+    submit.textContent = en ? 'Generating…' : '正在生成…';
+    waitingTimer = setInterval(() => {
+      const seconds = Math.floor((Date.now() - startedAt) / 1000);
+      elapsed.textContent = en ? `Waiting ${seconds} seconds` : `已等待 ${seconds} 秒`;
+      if (seconds >= 60) status.textContent = en ? 'Still generating. This is taking longer than usual. Keep the page open and do not submit again.' : '仍在生成，等待时间比平时稍长。请保持页面打开，不要重复提交。';
+    }, 1000);
     status.textContent = en ? 'Preparing your photo…' : '正在准备照片……';
     payload.set('image', await prepareUpload(fileInput.files[0]));
     const response = await fetch('/api/hand-drawn-photo', { method: 'POST', body: payload, credentials: 'same-origin' });

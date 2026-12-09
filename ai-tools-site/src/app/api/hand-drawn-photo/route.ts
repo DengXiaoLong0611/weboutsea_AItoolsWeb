@@ -23,8 +23,16 @@ export async function GET(request: Request) {
         if (error instanceof GenerationCreditsError && error.status === 401) return null;
         throw error;
       });
-      return Response.json({ wallet: true, signedIn: Boolean(user), freeRemaining: 0,
-        paidRemaining: user ? Number(await generationBalance(user)) : 0, busy: false },
+      if (!user) {
+        const credits = drawingCredits();
+        const visitor = credits.visitor(token(request));
+        const status = await credits.status(visitor.id, null);
+        return setVisitor(Response.json({ ...status, wallet: true }, {
+          headers: { 'Cache-Control': 'private, no-store' },
+        }), visitor.token, request);
+      }
+      return Response.json({ wallet: true, signedIn: true, freeRemaining: 0,
+        paidRemaining: Number(await generationBalance(user)), busy: false },
       { headers: { 'Cache-Control': 'private, no-store' } });
     }
     const credits = drawingCredits();
@@ -45,45 +53,53 @@ async function getUser() {
 
 export async function POST(request: Request) {
   if (request.headers.get('origin') !== new URL(request.url).origin) return Response.json({ error: '请求来源无效。' }, { status: 403 });
-  if (generationCreditsEnabled()) {
+  const walletEnabled = generationCreditsEnabled();
+  if (walletEnabled) {
     const user = await generationUser().catch(error =>
       error instanceof GenerationCreditsError && error.status === 401 ? null : undefined);
-    if (user === null) return Response.json({ error: '请先登录。' }, { status: 401 });
-    if (!user) return Response.json({ error: '账户服务暂不可用，请稍后重试。' }, { status: 503 });
-    const reference = `hand-drawn:${crypto.randomUUID()}`;
-    let authorized: GenerationAuthorization | undefined;
-    return handleDrawingRequest(request, {
-      gate, paid: true,
-      moderate: async prompt => { authorized = await authorizeGeneration(user, prompt, reference); return true; },
-      quota: async () => {
-        if (!authorized) return { reason: 'unavailable' };
-        const { walletId } = authorized;
-        try {
-          const debit = await debitGeneration(authorized, reference);
-          return { settle: async success => {
-            if (success) return;
-            try { await reverseGeneration(walletId, debit); }
-            catch (error) {
-              console.error(`Drawing credit reversal pending ${JSON.stringify({ reference, walletId, transactionId: debit })}`);
-              throw error;
-            }
-          } };
-        } catch (error) {
-          return { reason: error instanceof GenerationCreditsError && error.status === 402 ? 'payment' : 'unavailable' };
-        }
-      },
-      configured: () => { try { getBailianConfig(); return true; } catch { return false; } },
-      generate: input => editPetPhoto(input),
-      getUser: async () => user.id,
-    });
+    if (user === undefined) return Response.json({ error: '账户服务暂不可用，请稍后重试。' }, { status: 503 });
+    if (user) return generateWithWallet(request, user);
   }
+  return generateWithDrawingCredits(request, walletEnabled);
+}
+
+async function generateWithWallet(request: Request, user: Awaited<ReturnType<typeof generationUser>>) {
+  const reference = `hand-drawn:${crypto.randomUUID()}`;
+  let authorized: GenerationAuthorization | undefined;
+  return handleDrawingRequest(request, {
+    gate, paid: true,
+    moderate: async prompt => { authorized = await authorizeGeneration(user, prompt, reference); return true; },
+    quota: async () => {
+      if (!authorized) return { reason: 'unavailable' };
+      const { walletId } = authorized;
+      try {
+        const debit = await debitGeneration(authorized, reference);
+        return { settle: async success => {
+          if (success) return;
+          try { await reverseGeneration(walletId, debit); }
+          catch (error) {
+            console.error(`Drawing credit reversal pending ${JSON.stringify({ reference, walletId, transactionId: debit })}`);
+            throw error;
+          }
+        } };
+      } catch (error) {
+        return { reason: error instanceof GenerationCreditsError && error.status === 402 ? 'payment' : 'unavailable' };
+      }
+    },
+    configured: () => { try { getBailianConfig(); return true; } catch { return false; } },
+    generate: input => editPetPhoto(input),
+    getUser: async () => user.id,
+  });
+}
+
+async function generateWithDrawingCredits(request: Request, guestOnly: boolean) {
   let visitor;
   let credits;
   let user;
   try {
     credits = drawingCredits();
     visitor = credits.visitor(token(request));
-    user = await getUser();
+    user = guestOnly ? null : await getUser();
   } catch { return Response.json({ error: '账户或额度服务暂不可用，请稍后重试。' }, { status: 503, headers: { 'Cache-Control': 'no-store' } }); }
   const response = await handleDrawingRequest(request, {
     gate,

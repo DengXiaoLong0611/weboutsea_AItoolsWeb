@@ -8,7 +8,7 @@ const allowance = (overrides = {}) => ({ ok: true, json: async () => ({ signedIn
 function setup(fetch, clock = {}) {
   const elements = new Map();
   const element = id => {
-    if (!elements.has(id)) elements.set(id, { hidden: false, disabled: false, files: [new Blob(['photo'])], handlers: {}, textContent: '', addEventListener(name, fn) { this.handlers[name] = fn; }, appendChild() {}, setAttribute() {}, reportValidity: () => true, querySelector: () => element('select') });
+    if (!elements.has(id)) elements.set(id, { hidden: id === '#drawing-loading', disabled: false, files: [new Blob(['photo'])], handlers: {}, textContent: '', addEventListener(name, fn) { this.handlers[name] = fn; }, appendChild() {}, setAttribute() {}, reportValidity: () => true, querySelector: () => element('select'), querySelectorAll: () => [] });
     return elements.get(id);
   };
   class TestFormData {
@@ -54,6 +54,7 @@ test('loading feedback measures elapsed time and clears after success and retry 
   el('#generate').textContent = '生成手绘';
   const event = { preventDefault() {} };
   const pending = el('#drawing-form').handlers.submit(event);
+  await new Promise(resolve => setImmediate(resolve));
   assert.equal(el('#drawing-loading').hidden, false);
   assert.equal(el('#drawing-elapsed').textContent, '已等待 0 秒');
   assert.equal(el('#generate').textContent, '正在生成…');
@@ -70,8 +71,8 @@ test('loading feedback measures elapsed time and clears after success and retry 
   assert.equal(cleared, 1);
   assert.equal(el('#generate').textContent, '生成手绘');
   const retry = el('#drawing-form').handlers.submit(event);
-  assert.equal(el('#drawing-elapsed').textContent, '已等待 0 秒');
   await new Promise(resolve => setImmediate(resolve));
+  assert.equal(el('#drawing-elapsed').textContent, '已等待 0 秒');
   finish({ ok: false, status: 502, json: async () => ({ error: '生成未完成' }) });
   await retry;
   assert.equal(el('#drawing-loading').hidden, true);
@@ -93,6 +94,27 @@ test('guest exhaustion shows login without submitting a paid generation', async 
   assert.equal(el('#drawing-login').hidden, false);
   assert.equal(el('#drawing-purchase').hidden, true);
   assert.match(el('#drawing-allowance').textContent, /登录/);
+});
+
+test('wallet guests can generate once and then see login without another generation', async () => {
+  let posts = 0;
+  let observedLoading = false;
+  const el = setup(async (_url, options) => {
+    if (!options?.method) return allowance({ wallet: true, freeRemaining: 1 - posts });
+    posts++;
+    observedLoading = !el('#drawing-loading').hidden;
+    return { ok: true, status: 200, json: async () => ({ image: 'https://cdn.test/image.png' }) };
+  });
+  const event = { preventDefault() {} };
+  await el('#drawing-form').handlers.submit(event);
+  assert.equal(el('#drawing-result').src, 'https://cdn.test/image.png');
+  assert.equal(observedLoading, true);
+  const retry = el('#drawing-form').handlers.submit(event);
+  assert.equal(el('#drawing-loading').hidden, true);
+  await retry;
+  assert.equal(posts, 1);
+  assert.equal(el('#drawing-login').hidden, false);
+  assert.match(el('#drawing-status').textContent, /请登录/);
 });
 
 test('account exhaustion shows purchase notice before calling provider', async () => {
