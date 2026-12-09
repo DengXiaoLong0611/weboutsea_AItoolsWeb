@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import sharp from 'sharp';
+import { portraitWatermark } from '../src/lib/pet-portrait/watermark.ts';
 import { loadPortraitServer, rowsQuery, ProviderRejected } from './helpers/portrait-server.mjs';
 
 const visitor = '11111111-1111-4111-8111-111111111111';
@@ -159,4 +161,13 @@ test('an exhausted guest trial cannot call the image provider or debit the walle
   const result = await store.processJob(job.id);
   assert.equal(result.errorCode, 'creditsLogin');
   assert.equal(result.canRetry, false);
+});
+
+
+test('preview branding renders without container fonts', async () => {
+  const svg = portraitWatermark(390, 500);
+  assert.doesNotMatch(svg.toString(), /<text\b/);
+  const stats = await sharp(svg).stats();
+  assert.ok(stats.channels[3].max > 0);
+  assert.ok(stats.channels[3].min === 0);
 });

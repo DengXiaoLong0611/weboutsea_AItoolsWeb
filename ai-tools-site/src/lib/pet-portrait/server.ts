@@ -8,6 +8,7 @@ import { debitGeneration, GenerationCreditsError, generationCreditsEnabled, reve
 import { createVisitorIdentity, type CreditReservation } from '../pet-photo/credits';
 import { drawingCredits } from '../pet-photo/credit-store';
 import { supabaseFetch } from '../supabase/transport';
+import { portraitWatermark } from './watermark';
 import { customizedPortraitPrompt, isScene, portraitPrompt, portraitRequestLimit, priceInCents, referenceRoles, scenes, type Scene } from './catalog';
 
 export const visitorCookie = 'pet_portrait_gallery';
@@ -226,7 +227,7 @@ function createPortraitStore(token?: string, workerVisitor?: string) {
         const image = sharp(source, { limitInputPixels: 25_000_000 }).rotate();
         const small = await image.clone().resize({ width: 640, height: 640, fit: 'inside', withoutEnlargement: true }).jpeg().toBuffer();
         const { width, height } = await sharp(small).metadata();
-        const watermark = Buffer.from(`<svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="mark" width="215" height="86" patternUnits="userSpaceOnUse" patternTransform="rotate(-26)"><text x="10" y="44" fill="white" stroke="#17222a" stroke-width=".4" opacity=".68" font-family="sans-serif" font-size="14" font-weight="bold">PET WITH ME · PREVIEW</text></pattern></defs><rect width="100%" height="100%" fill="url(#mark)"/></svg>`);
+        const watermark = portraitWatermark(width, height);
         const preview = await sharp(small).composite([{ input: watermark }]).jpeg({ quality: 85 }).toBuffer();
         const full = await image.resize({ width: 4096, height: 4096, fit: 'inside' }).jpeg({ quality: 90 }).toBuffer();
         const scenePath = path(job.scene as Scene, 'full');

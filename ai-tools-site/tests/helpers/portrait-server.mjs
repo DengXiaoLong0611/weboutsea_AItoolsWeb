@@ -3,6 +3,7 @@ import vm from 'node:vm';
 import ts from 'typescript';
 import * as crypto from 'node:crypto';
 import sharp from 'sharp';
+import { portraitWatermark } from '../../src/lib/pet-portrait/watermark.ts';
 import * as catalog from '../../src/lib/pet-portrait/catalog.ts';
 
 export class ProviderRejected extends Error {}
@@ -36,6 +37,7 @@ export function loadPortraitServer(db, overrides = {}) {
         ...overrides.generationCredits,
       };
       if (name === '../supabase/transport') return { supabaseFetch: () => {} };
+      if (name === './watermark') return { portraitWatermark };
       if (name === './catalog') return catalog;
       if (overrides.modules?.[name]) return overrides.modules[name];
       throw new Error('Unexpected import: ' + name);
