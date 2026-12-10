@@ -548,3 +548,8 @@
   .portrait-submit { flex-direction: column; align-items: stretch; }
   .portrait-submit .portrait-button, .portrait-confirm-actions .portrait-button { min-height: 44px; }
 }
+
+.portrait-credit-recovery { scroll-margin-block: 1rem; }
+@media (max-width: 540px) {
+  .portrait-credit-recovery .portrait-button { width: 100%; min-height: 44px; }
+}

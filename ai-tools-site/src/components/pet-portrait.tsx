@@ -9,7 +9,7 @@ import { restorePortraitDraft } from '@/lib/pet-portrait/workflow';
 import { portraitUploadLimits, validatePortraitPhoto } from '@/lib/pet-portrait/upload';
 import './pet-portrait.css';
 import PortraitRounds from './portrait-rounds';
-import { GenerationWallet, WalletAccountLink } from './generation-wallet';
+import { GenerationCreditCheckoutButton, GenerationWallet, WalletAccountLink } from './generation-wallet';
 import portraitHelp from './portrait-help';
 import { SupportContacts } from './support-contacts';
 
@@ -96,6 +96,7 @@ export default function PetPortrait({ locale, mode = 'main', home = false }: { l
   const [dragTarget, setDragTarget] = useState<'person' | 'pet'>();
   const [failedJobId, setFailedJobId] = useState('');
   const dialog = useRef<HTMLDialogElement>(null);
+  const creditRecovery = useRef<HTMLDivElement>(null);
   const t = copy[language];
   const studio = studioCopy[language];
   const [, faqTitle, , , , ...questions] = portraitHelp[language];
@@ -457,6 +458,10 @@ export default function PetPortrait({ locale, mode = 'main', home = false }: { l
   }
 
   const processing = started !== undefined || monitoring;
+  const needsCredits = error === 'creditsRequired' && !!gallery?.signedIn && !processing;
+  useEffect(() => {
+    if (needsCredits) creditRecovery.current?.focus();
+  }, [needsCredits]);
   const monitoredStage = jobs.some(job => job.status === 'processing') ? 'processing'
     : jobs.some(job => job.status === 'queued') ? 'queued'
     : jobs.some(job => job.status === 'uploading') ? 'uploading'
@@ -542,7 +547,7 @@ export default function PetPortrait({ locale, mode = 'main', home = false }: { l
       ? { zh: ['选择风格', '上传照片并生成肖像', '在私人相册查看作品'], en: ['Choose a look', 'Add photos and create a portrait', 'View it in your private gallery'], es: ['Elige un estilo', 'Sube tus fotos y genera un retrato', 'Consulta tu galería privada'], fr: ['Choisissez un style', 'Ajoutez vos photos et créez un portrait', 'Retrouvez-le dans votre galerie privée'] }[language]
       : gallery ? t.steps : []).map(step => <li key={step}>{step}</li>)}</ol></section>}
     <section className="portrait-studio" id="studio">
-      {gallery?.signedIn && <GenerationWallet locale={locale} language={language} generating={processing} />}
+      {gallery?.signedIn && !needsCredits && <GenerationWallet locale={locale} language={language} generating={processing} />}
       {guest && gallery.guestPreview !== 'available' && !(trialUsed && gallery.scenes.length) && !processing && <div className="portrait-trial-notice">
         <p role="status">{trialUsed ? studio.used : gallery.guestPreview === 'busy' ? studio.trialBusy : studio.trialUnavailable}</p>
         {trialUsed && <Link className="portrait-button" href={loginUrl}>{studio.signIn}</Link>}
@@ -657,7 +662,10 @@ export default function PetPortrait({ locale, mode = 'main', home = false }: { l
         {started !== undefined && elapsed >= 45 && <p>{t.long}</p>}
       </div>}
       {jobs.some(job => job.status === 'failed' && portraitFailure(job) === 'reviewRequired') && !processing && <p role="status">{t.reviewRequired}</p>}
-      {error && <p role="alert" className="portrait-error">{message}</p>}
+      {needsCredits ? <div className="generation-wallet portrait-credit-recovery" ref={creditRecovery} tabIndex={-1}>
+        <p role="alert" className="generation-wallet-error">{message}</p>
+        <GenerationCreditCheckoutButton language={language} />
+      </div> : error && <p role="alert" className="portrait-error">{message}</p>}
       {failedJobId && !processing && <button type="button" className="portrait-button secondary" onClick={() => void retryFailedJob()}>
         {language === 'zh' ? '重试失败任务' : language === 'es' ? 'Reintentar tarea' : language === 'fr' ? 'Réessayer la tâche' : 'Retry failed task'}
       </button>}

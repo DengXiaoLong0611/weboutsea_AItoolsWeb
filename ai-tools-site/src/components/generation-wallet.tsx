@@ -53,12 +53,30 @@ export function WalletAccountLink({ locale, language = locale, generating = fals
 
 export function GenerationWallet({ locale, language = locale, generating }: { locale: string; language?: string; generating: boolean }) {
   const { wallet, error } = useGenerationWallet(generating);
-  const [pending, setPending] = useState(false);
-  const [checkoutError, setCheckoutError] = useState(false);
   const lang = accountLanguage(language);
   const t = accountText(lang);
   const studio = `/${lang === 'zh' ? 'zh' : 'en'}/tools/pet-portrait`;
   const destination = lang === 'es' || lang === 'fr' ? `${studio}?lang=${lang}` : studio;
+
+  if (!wallet?.enabled && !error) return null;
+  return <div className="generation-wallet" aria-live="polite">
+    {error && <p className="generation-wallet-error">{t('Credits are temporarily unavailable. Please try again.', '点数服务暂不可用，请稍后重试。', 'Los créditos no están disponibles temporalmente. Inténtalo de nuevo.', 'Les crédits sont temporairement indisponibles. Réessayez.')}</p>}
+    {wallet?.enabled && (wallet.signedIn ? <>
+      <div className="generation-wallet-summary"><strong>{t(`${wallet.balance} credits remaining`, `剩余 ${wallet.balance} 点`, `${wallet.balance} créditos restantes`, `${wallet.balance} crédits restants`)}</strong>
+      <small>{t('1 credit per generation', '每次生成扣 1 点', '1 crédito por generación', '1 crédit par génération')}</small></div>
+      <GenerationCreditCheckoutButton language={lang} disabled={generating} />
+    </> : <a href={accountRoute('/auth/login', lang, destination)}>
+      {t('Sign in to buy generation credits', '登录后购买生成点数', 'Inicia sesión para comprar créditos', 'Connectez-vous pour acheter des crédits')}
+    </a>)}
+  </div>;
+}
+
+
+export function GenerationCreditCheckoutButton({ language, disabled = false }: { language: string; disabled?: boolean }) {
+  const [pending, setPending] = useState(false);
+  const [checkoutError, setCheckoutError] = useState(false);
+  const lang = accountLanguage(language);
+  const t = accountText(lang);
 
   async function buy() {
     setPending(true);
@@ -77,17 +95,12 @@ export function GenerationWallet({ locale, language = locale, generating }: { lo
     }
   }
 
-  if (!wallet?.enabled && !error) return null;
-  return <div className="generation-wallet" aria-live="polite">
-    {(error || checkoutError) && <p className="generation-wallet-error">{t('Credits are temporarily unavailable. Please try again.', '点数服务暂不可用，请稍后重试。', 'Los créditos no están disponibles temporalmente. Inténtalo de nuevo.', 'Les crédits sont temporairement indisponibles. Réessayez.')}</p>}
-    {wallet?.enabled && (wallet.signedIn ? <>
-      <div className="generation-wallet-summary"><strong>{t(`${wallet.balance} credits remaining`, `剩余 ${wallet.balance} 点`, `${wallet.balance} créditos restantes`, `${wallet.balance} crédits restants`)}</strong>
-      <small>{t('1 credit per generation', '每次生成扣 1 点', '1 crédito por generación', '1 crédit par génération')}</small></div>
-      <button type="button" className="portrait-button" disabled={pending || generating} onClick={() => void buy()}>
+  return <>
+    <button type="button" className="portrait-button" disabled={pending || disabled} onClick={() => void buy()}>
         {pending ? t('Opening checkout…', '正在打开结账…', 'Abriendo el pago…', 'Ouverture du paiement…') : t('Buy generation credits', '购买生成点数', 'Comprar créditos', 'Acheter des crédits')}
       </button>
-    </> : <a href={accountRoute('/auth/login', lang, destination)}>
-      {t('Sign in to buy generation credits', '登录后购买生成点数', 'Inicia sesión para comprar créditos', 'Connectez-vous pour acheter des crédits')}
-    </a>)}
-  </div>;
+    {checkoutError && <p role="alert" className="generation-wallet-error">{
+      t('Could not open checkout. Try again.', '无法打开结账，请重试。', 'No se pudo abrir el pago. Inténtalo de nuevo.', 'Impossible d’ouvrir le paiement. Réessayez.')
+    }</p>}
+  </>;
 }
