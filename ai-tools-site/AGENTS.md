@@ -8,7 +8,9 @@
 
 按任务读取 [Vercel 发布](../.agents/skills/deploying-pet-with-me/SKILL.md)、[Supabase 认证和肖像任务](../.agents/skills/maintaining-supabase-portraits/SKILL.md)、[Creem 支付与点数](../.agents/skills/operating-creem-checkout/SKILL.md) 或 [响应式体验与试用转化](../.agents/skills/designing-portrait-conversion/SKILL.md)。
 
-在相关实现与流程变动时同步更新对应 Skill。以后合并本地 Skills 时，用当前代码和线上配置核对差异，将可复用方法合入对应目录，并保留有用的历史记录。
+统一从 [上线总入口](../.agents/skills/web-launch/SKILL.md) 选择流程；AI 内容审核、钱包扣点与复审证据见 [AI 审核与点数](../.agents/skills/creem-ai-generation/SKILL.md)。
+
+`.agents/skills/` 是本项目技能的唯一维护源，本地与云端均以仓库版本为准。以后新增经验、代码或流程变化直接更新仓库对应 Skill 并随 Git 提交，不再单独维护或覆盖回本地导出包。合并历史资料时核对当前代码和线上配置，区分实际行为、历史经验与待实现方案。
 
 <!-- BEGIN:nextjs-agent-rules -->
 

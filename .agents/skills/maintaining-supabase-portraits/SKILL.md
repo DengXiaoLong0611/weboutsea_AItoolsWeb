@@ -13,3 +13,9 @@ description: Use when changing Supabase authentication, image storage, migration
 - 部署涉及数据库时先核对目标数据库、迁移状态、RLS、RPC 授权及调度任务。保留旧任务数据兼容路径，确认试用成功后额度减少，重复请求只有一次消费，失效链接和跨访客请求被拒绝。
 
 参考 [Supabase 登录配置](../../../docs/Supabase登录配置.md) 和 [肖像生命周期测试](../../../ai-tools-site/tests/pet-portrait-lifecycle.sql)。
+
+## 登录配置与交付
+
+Auth Site URL 使用正式域名，Redirect URLs 按实际本地、预览和生产回调分别配置。邮箱可变，外部关联使用已验证的用户 UUID，支付 Customer ID 按环境隔离。验证邮箱确认、密码重置、账户删除与图片保留的实际行为。
+
+接入或排查 Google 登录时读 [Google OAuth 配置与验收](references/google-oauth.md)。Google 到 Supabase 与 Supabase 到网站是两段回调；按钮出现、授权跳转和真实账号回跳分别验收。部署和 DNS 配置读 [发布技能](../deploying-pet-with-me/SKILL.md)。

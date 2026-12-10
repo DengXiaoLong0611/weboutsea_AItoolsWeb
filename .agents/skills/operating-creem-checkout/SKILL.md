@@ -13,3 +13,9 @@ description: Use when configuring Creem checkout, generation credits, payment me
 - 托管收银台的支付方式取决于支付服务商、产品和买家环境。仅展示已核实会出现的方式。考虑新增支付商时一并核对 MoR、税务、退款、结算与点数到账行为。
 
 使用 [支付测试](../../../ai-tools-site/tests/creem-payments.test.mjs) 和 [手绘钱包测试](../../../ai-tools-site/tests/drawing-generation-credits.test.mjs) 核对业务边界。手动验证时分别查看结账前、返回后、余额刷新、重复通知与失败退点。
+
+## 商店上线与复审
+
+商品、收款资格、政策、客服邮箱、价格权益与复审流程见 [支付上线](references/launch.md)。将经认证的内部用户与当前环境的 Creem Customer 绑定，按服务端配置创建结账。`Live Payments Not Enabled` 属于商家收款资格问题，不能用成功回跳证明开通。品牌客服邮箱在外部测试信收到后再公开更新。
+
+AI 商品交付、审核 ID、稳定任务引用、扣点、冲正和正式复审证据统一读 [AI 审核与点数](../creem-ai-generation/SKILL.md)，本技能不重复维护该流程。价格与免费承诺以当前商品和真实 API 行为为准。

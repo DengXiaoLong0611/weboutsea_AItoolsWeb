@@ -13,3 +13,9 @@ description: Use when releasing Pet With Me from GitHub to Vercel, reproducing t
 4. 推送后按 Git 提交 SHA 核对生产部署状态，再读正式域名上的目标页面和接口。匿名流程用无登录态会话。只查额度能验证资格，实际出图须另做端到端验证；避免为了重复检查多次产生供应商费用。
 
 出现 403 时，查看错误中的账号是否为预期账号。构建失败时分开定位依赖安装、文档、字体联网、类型检查和页面构建。Vercel 显示 Ready 后若正式域名仍异常，检查域名指向、该部署的提交和环境差异。
+
+## 上线与排障参考
+
+配置 CLI、DNS、环境变量和公开页面回归时读 [发布链路](references/launch.md)；工作站安装及插件与 CLI 独立认证见 [工作站速查](../web-launch/references/workstation.md)。连接器失败不能推出网站故障，CLI 凭据失效也不代表插件未授权。按当前工具的帮助核对参数；日志仅记变量名，不输出凭据。
+
+图标构建报 `The PNG is not in RGBA format` 时，检查 ICO 内各尺寸 PNG 帧并转为 RGBA，重新构建，再核验线上图标返回值。Google 展示须另按 [搜索展示](../web-launch/references/google-search-appearance.md) 检查，部署 READY 不代表已重新索引。访问统计须区分请求、浏览量和独立访客；机器人、本人及代理出口未能排除时，不声称已有真实客户。

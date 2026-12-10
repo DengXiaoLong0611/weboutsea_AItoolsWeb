@@ -13,3 +13,9 @@ description: Use when designing a responsive AI image form, optional prompt cont
 - 匿名验收采用干净会话，核对首次资格、点击、结果可见、同一访客第二次的登录提示以及登录后可继续。评估转化时看首次出图、登录和结账完成，避免只追踪按钮点击。先检查用户卡在哪一步，再决定是否增加控件或提示。
 
 参考 [肖像组件](../../../ai-tools-site/src/components/pet-portrait.tsx) 和 [生成等待规范](../../../ai-tools-site/技术栈原理与开发指导.md)。
+
+## 上线文案与权益
+
+FAQ 覆盖输入、登录节点、免费范围、计价、交付、失败与客服；多语言同步。样例使用真实对应的输入和成片，说明示例身份，保留用户已选素材。主按钮附近说明币种、每次消耗、扣点时机及下载和重做的收费规则，后台未实现的权益不得对外承诺。
+
+付费重做和失败退款按 [支付技能](../operating-creem-checkout/SKILL.md) 与 [AI 点数技能](../creem-ai-generation/SKILL.md) 核对。匿名试用的签名访客/RPC 路径与登录后的 Creem 钱包路径分别验收，不为统一表述而擅自关闭现有访客体验。
