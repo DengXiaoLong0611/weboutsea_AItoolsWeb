@@ -1,0 +1,30 @@
+{
+  "queried_at": "2026-12-07",
+  "parameters": {
+    "domain": "pet-plus-us.com",
+    "country": "ww",
+    "web_source": "total",
+    "granularity": "monthly",
+    "start_date": "3_months_ago",
+    "end_date": "latest",
+    "metrics": [
+      "visits",
+      "unique_visitors",
+      "average_visit_duration",
+      "pages_per_visit",
+      "bounce_rate"
+    ]
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"error\":{\"code\":\"FORBIDDEN_ERROR\",\"error_message\":\"Access denied. The user might be missing the required claims for this tool.\",\"status_code\":403,\"category\":\"client_error\",\"actions\":[\"Verify the account has the required product claims for this tool.\"]},\"request\":{\"tool\":\"get-websites-traffic-and-engagement\",\"params\":{\"domain\":\"pet-plus-us.com\",\"granularity\":\"monthly\",\"country\":\"ww\",\"start_date\":\"3_months_ago\",\"end_date\":\"latest\",\"web_source\":\"total\",\"metrics\":[\"visits\",\"unique_visitors\",\"average_visit_duration\",\"pages_per_visit\",\"bounce_rate\"],\"format\":\"json\",\"ctx\":{}},\"request_id\":\"0f51d404-5841-4a5e-88cb-85a069960800\"}}"
+      }
+    ],
+    "structuredContent": {
+      "error_code": "INVALID_ARGUMENT"
+    },
+    "isError": true
+  }
+}

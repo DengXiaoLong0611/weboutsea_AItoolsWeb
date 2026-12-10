@@ -1,0 +1,83 @@
+[
+  {
+    "name": "reddit-spam",
+    "url": "https://support.reddithelp.com/hc/en-us/articles/360043504051-Spam",
+    "error": "HTTP Error 403: Forbidden"
+  },
+  {
+    "name": "reddit-rules",
+    "url": "https://redditinc.com/policies/reddit-rules",
+    "final_url": "https://redditinc.com/policies/reddit-rules",
+    "status": 200,
+    "title": "Reddit Rules",
+    "bytes": 515609
+  },
+  {
+    "name": "pinterest-guidelines",
+    "url": "https://policy.pinterest.com/en/community-guidelines",
+    "final_url": "https://policy.pinterest.com/en/community-guidelines",
+    "status": 200,
+    "title": "",
+    "bytes": 50534
+  },
+  {
+    "name": "producthunt-launch",
+    "url": "https://www.producthunt.com/launch",
+    "error": "HTTP Error 403: Forbidden"
+  },
+  {
+    "name": "facebook-help",
+    "url": "https://www.facebook.com/help/103763583048280",
+    "final_url": "https://www.facebook.com/help/103763583048280",
+    "status": 200,
+    "title": "Facebookグループへの参加方法 | Facebookヘルプセンター",
+    "bytes": 438084
+  },
+  {
+    "name": "nextdoor-business",
+    "url": "https://business.nextdoor.com/en-us/small-business",
+    "final_url": "https://business.nextdoor.com/en-us/small-business",
+    "status": 200,
+    "title": "Small Business Ads: Promote Locally with Nextdoor | Nextdoor",
+    "bytes": 96323
+  },
+  {
+    "name": "instagram-recommendations",
+    "url": "https://help.instagram.com/313829416281232",
+    "final_url": "https://help.instagram.com/313829416281232",
+    "status": 200,
+    "title": "Help Center",
+    "bytes": 367451
+  },
+  {
+    "name": "facebook-groups",
+    "url": "https://www.facebook.com/groups/feed/",
+    "final_url": "https://www.facebook.com/login/?next=https%3A%2F%2Fwww.facebook.com%2Fgroups%2Ffeed%2F",
+    "status": 200,
+    "title": "Facebookにログイン",
+    "bytes": 389029
+  },
+  {
+    "name": "reddit-aww",
+    "url": "https://www.reddit.com/r/aww/about/rules.json",
+    "error": "HTTP Error 403: Blocked"
+  },
+  {
+    "name": "reddit-dogpictures",
+    "url": "https://www.reddit.com/r/dogpictures/about/rules.json",
+    "error": "HTTP Error 403: Blocked"
+  },
+  {
+    "name": "pinterest-business",
+    "url": "https://business.pinterest.com/",
+    "final_url": "https://business.pinterest.com/",
+    "status": 200,
+    "title": "Marketing on Pinterest | Pinterest Business",
+    "bytes": 264693
+  },
+  {
+    "name": "producthunt-guidelines",
+    "url": "https://help.producthunt.com/en/articles/479557-how-to-post-a-product",
+    "error": "HTTP Error 403: Forbidden"
+  }
+]
