@@ -72,7 +72,7 @@ export function GenerationWallet({ locale, language = locale, generating }: { lo
 }
 
 
-export function GenerationCreditCheckoutButton({ language, disabled = false }: { language: string; disabled?: boolean }) {
+export function GenerationCreditCheckoutButton({ language, disabled = false, resumeAtResults = false }: { language: string; disabled?: boolean; resumeAtResults?: boolean }) {
   const [pending, setPending] = useState(false);
   const [checkoutError, setCheckoutError] = useState(false);
   const lang = accountLanguage(language);
@@ -84,7 +84,7 @@ export function GenerationCreditCheckoutButton({ language, disabled = false }: {
     try {
       const response = await fetch('/api/generation-credits', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ locale: lang, tool: 'pet-portrait' }),
+        body: JSON.stringify({ locale: lang, tool: 'pet-portrait', resumeAtResults }),
       });
       if (!response.ok) throw new Error('Checkout unavailable');
       const { url } = await response.json();

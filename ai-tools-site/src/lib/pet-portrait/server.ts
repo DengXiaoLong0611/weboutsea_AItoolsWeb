@@ -50,7 +50,44 @@ function createPortraitStore(token?: string, workerVisitor?: string) {
 
   return {
     visitor,
-    guestTrial: () => drawingCredits().status(visitor.id, null),
+    async previewRemaining() {
+      const { count, error } = await db.from('pet_portrait_attempts').select('visitor', { count: 'exact', head: true }).eq('visitor', visitor.id);
+      if (error || count === null) throw new PortraitError('trialUnavailable', 503);
+      return Math.max(0, 3 - count);
+    },
+    async unlockPreview(scene: Scene, userId: string, authorize: (prompt: string, reference: string) => Promise<GenerationAuthorization>) {
+      const found = await db.from('pet_portrait_jobs').select('id,prompt,parameters')
+        .eq('visitor', visitor.id).eq('scene', scene).eq('status', 'completed')
+        .gt('expires_at', new Date().toISOString()).maybeSingle();
+      if (found.error) throw new PortraitError('unavailable', 503);
+      const job = found.data;
+      if (!job || (job.parameters?.guestPreview !== true && job.parameters?.galleryPreview !== true)) {
+        throw new PortraitError('selection', 400);
+      }
+      let authorization = job.parameters.generationCredits as GenerationAuthorization | undefined;
+      const reference = `portrait-unlock:${job.id}`;
+      if (!authorization) {
+        // Check the original still exists before reserving a payment.
+        await this.download(scene);
+        const approved = await authorize(job.prompt || portraitPrompt(scene), reference);
+        const claimed = await db.from('pet_portrait_jobs').update({
+          parameters: { ...job.parameters, generationCredits: approved },
+        }).eq('visitor', visitor.id).eq('id', job.id).eq('status', 'completed')
+          .is('parameters->>generationCredits', null).select('id');
+        if (claimed.error) throw new PortraitError('unavailable', 503);
+        if (!claimed.data?.length) throw new PortraitError('unlockPending', 409);
+        authorization = approved;
+      }
+      if (authorization.userId !== userId) throw new PortraitError('selection', 403);
+      if (/^cct_[A-Za-z0-9]+$/.test(job.parameters?.creditDebitId ?? '')) return;
+      // Reuse the recorded authorization and Creem idempotency key after interruptions.
+      const debit = await debitGeneration(authorization, reference);
+      const saved = await db.from('pet_portrait_jobs').update({
+        parameters: { ...job.parameters, generationCredits: authorization, creditDebitId: debit },
+      }).eq('visitor', visitor.id).eq('id', job.id).eq('status', 'completed')
+        .eq('parameters->generationCredits->>userId', userId).select('id');
+      if (saved.error || !saved.data?.length) throw new PortraitError('unlockPending', 409);
+    },
     async gallery() {
       const { data, error } = await bucket.list(visitor.id, { limit: 10 });
       if (error) throw new PortraitError('unavailable', 503);
@@ -125,7 +162,7 @@ function createPortraitStore(token?: string, workerVisitor?: string) {
       } as PortraitJob;
     },
     async createJob(scene: Scene, files: FormData, idempotencyKey: string,
-      authorize?: (prompt: string, reference: string) => Promise<GenerationAuthorization>, guestPreview = false) {
+      authorize?: (prompt: string, reference: string) => Promise<GenerationAuthorization>, guestPreview = false, galleryPreview = false) {
       if (!/^[A-Za-z0-9._:-]{8,128}$/.test(idempotencyKey)) throw new PortraitError('selection', 400);
       const requests = files.getAll('extraRequest');
       const extraRequest = requests[0] ?? '';
@@ -142,7 +179,7 @@ function createPortraitStore(token?: string, workerVisitor?: string) {
       const { data, error } = await db.rpc('create_pet_portrait_job', {
         p_id: id, p_visitor: visitor.id, p_scene: scene, p_key: idempotencyKey, p_reference: referenceKey,
         p_prompt: prompt, p_version: scenes[scene].version, p_model: config.model,
-        p_parameters: { n: 1, prompt_extend: false, watermark: false, generationCredits: authorization, guestPreview }, p_expires: expires, p_daily_limit: dailyLimit,
+        p_parameters: { n: 1, prompt_extend: false, watermark: false, generationCredits: authorization, guestPreview, galleryPreview }, p_expires: expires, p_daily_limit: dailyLimit,
       });
       if (error) throw new PortraitError('unavailable', 503);
       const job = data?.[0];
@@ -186,7 +223,7 @@ function createPortraitStore(token?: string, workerVisitor?: string) {
         if (!sourceUrl) {
           const prompt = job.prompt || portraitPrompt(job.scene);
           if (!credit) {
-            if (generationCreditsEnabled() && job.parameters?.guestPreview !== true) throw new GenerationCreditsError('creditsRequired', 402);
+            if (generationCreditsEnabled() && job.parameters?.guestPreview !== true && job.parameters?.galleryPreview !== true) throw new GenerationCreditsError('creditsRequired', 402);
             const moderation = await screenGenerationPrompt(prompt, `pet-portrait:${job.id}`).catch(() => {
               console.error('Portrait content moderation unavailable', { jobId });
               throw new PortraitError('moderationUnavailable', 503);

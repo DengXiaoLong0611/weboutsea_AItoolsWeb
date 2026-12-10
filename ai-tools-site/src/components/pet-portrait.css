@@ -299,13 +299,7 @@
 .portrait-progress{display:grid;gap:.65rem;margin:1rem 0;max-width:36rem}
 .portrait-progress-header{display:flex;justify-content:space-between;align-items:baseline;gap:1rem}
 .portrait-progress-header [aria-hidden]{color:var(--pt-quiet);font-variant-numeric:tabular-nums}
-.portrait-progress-track{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;height:.65rem}
-.portrait-progress-track span{overflow:hidden;border-radius:999px;background:#dce8e2}
-.portrait-progress-track [data-state="complete"]{background:var(--pt-fill)}
-.portrait-progress-track [data-state="active"]::before{content:"";display:block;width:45%;height:100%;border-radius:inherit;background:var(--pt-fill);animation:portrait-progress-sweep 1.3s ease-in-out infinite alternate}
 .portrait-progress p{margin:0;color:var(--pt-quiet)}
-@keyframes portrait-progress-sweep{from{transform:translateX(0)}to{transform:translateX(122%)}}
-@media (prefers-reduced-motion:reduce){.portrait-progress-track [data-state="active"]::before{animation:none;transform:translateX(61%)}}
 
 .portrait-hero-actions{display:flex;flex-wrap:wrap;gap:.6rem}
 .portrait-share-url{width:100%;padding:.5rem;margin-top:.35rem;border:1px solid var(--pt-line);border-radius:6px;background:white;color:var(--pt-text)}
@@ -553,3 +547,14 @@
 @media (max-width: 540px) {
   .portrait-credit-recovery .portrait-button { width: 100%; min-height: 44px; }
 }
+
+.portrait-estimated-progress {
+  display: block;
+  width: 100%;
+  height: .8rem;
+  accent-color: var(--pt-fill);
+}
+.portrait-result-actions { display: grid; gap: .65rem; align-content: start; }
+.portrait-result-actions .portrait-button { min-height: 44px; }
+.portrait-unlock-feedback { display: grid; gap: .5rem; }
+.portrait-unlock-feedback p { margin: 0; color: #912c26; }

@@ -171,3 +171,31 @@ test('preview branding renders without container fonts', async () => {
   assert.ok(stats.channels[3].max > 0);
   assert.ok(stats.channels[3].min === 0);
 });
+
+test('a saved watermarked preview unlocks once for its authenticated payer without calling the image provider', async () => {
+  const userId = '22222222-2222-4222-8222-222222222222';
+  const row = { id: 'existing-preview', prompt: 'saved prompt', parameters: { guestPreview: true } };
+  const calls = [];
+  const db = {
+    from: () => rowsQuery([row], value => Object.assign(row, value)),
+    storage: { from: () => ({ createSignedUrl: async () => ({ data: { signedUrl: 'https://storage.example/original' }, error: null }) }) },
+  };
+  const store = loadPortraitServer(db, { generationCredits: {
+    debitGeneration: async (authorization, reference) => {
+      calls.push(['debit', reference]);
+      assert.equal(authorization.userId, userId);
+      assert.equal(row.parameters.generationCredits.userId, userId);
+      return 'cct_preview';
+    },
+  } }).portraitStore('test-token');
+  const authorize = async (prompt, reference) => {
+    assert.equal(prompt, row.prompt);
+    calls.push(['authorize', reference]);
+    return { walletId: 'cca_test', moderationId: 'mod_test', userId };
+  };
+  await store.unlockPreview('studio', userId, authorize);
+  await store.unlockPreview('studio', userId, authorize);
+  await assert.rejects(store.unlockPreview('studio', visitor, authorize), { status: 403 });
+  assert.deepEqual(calls, [['authorize', 'portrait-unlock:existing-preview'], ['debit', 'portrait-unlock:existing-preview']]);
+  assert.equal(row.parameters.creditDebitId, 'cct_preview');
+});

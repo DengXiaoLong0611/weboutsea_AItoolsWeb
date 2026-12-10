@@ -60,9 +60,8 @@ export async function GET(request: NextRequest) {
     ]);
     const mailbox = process.env.PET_PORTRAIT_PRINT_EMAIL?.trim();
     const printEmail = mailbox && /^[\w.+-]+@[\w.-]+\.[a-z]{2,}$/i.test(mailbox) ? mailbox : null;
-    const trial = creditMode && !user ? await store.guestTrial().catch(() => null) : null;
-    const response = json({ scenes, paid, checkout: checkoutEnabled(), printEmail, creditMode, signedIn: Boolean(user),
-      guestPreview: trial ? (trial.busy ? 'busy' : trial.freeRemaining ? 'available' : 'used') : 'unavailable' });
+    const previewRemaining = creditMode ? await store.previewRemaining() : undefined;
+    const response = json({ scenes, paid, checkout: checkoutEnabled(), printEmail, creditMode, signedIn: Boolean(user), previewRemaining });
     if (token !== store.visitor.token) response.cookies.set(visitorCookie, store.visitor.token, {
       httpOnly: true, secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax', path: '/', maxAge: 60 * 60 * 24 * 365,
@@ -92,6 +91,14 @@ export async function POST(request: NextRequest) {
     if (request.nextUrl.searchParams.get('action') === 'revoke-recovery') {
       await store.revokeRecoveryLink(); return json({ revoked: true });
     }
+    if (request.nextUrl.searchParams.get('action') === 'unlock') {
+      if (!generationCreditsEnabled()) throw new PortraitError('selection', 400);
+      const user = await generationUser();
+      const body = await bodyRequest.json().catch(() => null);
+      if (!isScene(body?.scene)) throw new PortraitError('selection', 400);
+      await store.unlockPreview(body.scene, user.id, (prompt, reference) => authorizeGeneration(user, prompt, reference));
+      return json({ scene: body.scene });
+    }
     if (request.nextUrl.searchParams.get('action') === 'checkout') {
       if (generationCreditsEnabled()) await generationUser();
       const body = await bodyRequest.json().catch(() => null);
@@ -115,16 +122,7 @@ export async function POST(request: NextRequest) {
     if (request.nextUrl.searchParams.get('action') === 'job') {
       const idempotencyKey = request.headers.get('idempotency-key');
       if (!idempotencyKey) throw new PortraitError('selection', 400);
-      const user = await portraitWalletUser();
-      const guestPreview = generationCreditsEnabled() && !user;
-      if (guestPreview) {
-        const trial = await store.guestTrial().catch(() => { throw new PortraitError('trialUnavailable', 503); });
-        if (trial.busy) throw new PortraitError('trialBusy', 429);
-        if (!trial.freeRemaining) throw new PortraitError('creditsLogin', 401);
-      }
-      const job = await store.createJob(scene, form, idempotencyKey, user
-        ? (prompt, reference) => authorizeGeneration(user, prompt, reference)
-        : undefined, guestPreview);
+      const job = await store.createJob(scene, form, idempotencyKey, undefined, false, generationCreditsEnabled());
       if (job.status === 'queued') after(() => store.processJob(job.id));
       return json({ job });
     }

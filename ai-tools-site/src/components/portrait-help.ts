@@ -1,6 +1,6 @@
 const portraitHelp = {
   "en": [
-    "First preview free, with a watermark. No account or card needed.",
+    "Up to three watermarked previews free per gallery.",
     "Frequently asked questions",
     "From separate photos to one portrait",
     "Example photos",
@@ -11,11 +11,11 @@ const portraitHelp = {
     ],
     [
       "Do I need an account or credit card to start?",
-      "Your first watermarked preview is free without an account or card. Sign in to create more portraits with credits."
+      "Create up to three free watermarked previews in one gallery. Sign in to unlock an original."
     ],
     [
       "When are credits used?",
-      "After the free preview, a successful portrait uses 1 generation credit. Your prompt is checked before any debit. If a generation fails after a debit, we attempt to return the credit."
+      "Preview generation uses no credits. Unlocking a watermark-free original uses 1 credit once."
     ],
     [
       "Can I download my portrait again?",
@@ -27,7 +27,7 @@ const portraitHelp = {
     ]
   ],
   "zh": [
-    "首张带水印预览免费，无需注册或绑卡。",
+    "同一相册最多免费生成三张带水印预览。",
     "常见问题",
     "从两张单照到一张合照",
     "示例原始照片",
@@ -38,7 +38,7 @@ const portraitHelp = {
     ],
     [
       "开始使用需要账号或信用卡吗？",
-      "首张带水印预览免费，无需注册或绑卡。登录后可用点数继续制作。"
+      "同一相册最多免费生成三张带水印预览。如需无水印原片，登录后使用 1 点解锁一张。"
     ],
     [
       "什么时候扣点？",
@@ -65,11 +65,11 @@ const portraitHelp = {
     ],
     [
       "¿Necesito una cuenta o tarjeta para empezar?",
-      "La primera vista previa con marca de agua es gratis, sin cuenta ni tarjeta. Inicia sesión para crear más retratos con créditos."
+      "Crea hasta tres vistas gratuitas con marca de agua. Inicia sesión para desbloquear un original."
     ],
     [
       "¿Cuándo se usan los créditos?",
-      "Después de la primera vista previa gratis, cada retrato nuevo cuesta 1 crédito. Revisamos la solicitud antes del cargo. Si falla después del cargo, intentamos devolver el crédito."
+      "Generar vistas previas no usa créditos. Desbloquear el original cuesta 1 crédito."
     ],
     [
       "¿Puedo descargar mi retrato de nuevo?",
@@ -92,11 +92,11 @@ const portraitHelp = {
     ],
     [
       "Faut-il un compte ou une carte pour commencer ?",
-      "Le premier aperçu avec filigrane est gratuit, sans compte ni carte. Connectez-vous pour créer d’autres portraits avec des crédits."
+      "Créez jusqu’à trois aperçus gratuits avec filigrane. Connectez-vous pour débloquer un original."
     ],
     [
       "Quand utilise-t-on des crédits ?",
-      "Après le premier aperçu gratuit, chaque nouveau portrait coûte 1 crédit. La demande est vérifiée avant le débit. En cas d’échec après le débit, nous tentons de recréditer votre compte."
+      "La création d’aperçus ne consomme aucun crédit. Débloquer l’original coûte 1 crédit."
     ],
     [
       "Puis-je télécharger de nouveau mon portrait ?",

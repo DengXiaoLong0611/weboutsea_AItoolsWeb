@@ -68,8 +68,8 @@ export default function LookGallery({ locale, looks }: { locale: 'en' | 'zh'; lo
         <h1>{locale === 'zh' ? '找到你喜欢的那一幕' : 'Find your favorite scene'}</h1>
         <p className="look-gallery-intro">
           {locale === 'zh'
-            ? '先看风格，再选一个开始制作。首张带水印预览免费，无需注册。'
-            : 'Choose a look to get started. Your first watermarked preview is free, with no account needed.'}
+            ? '先看风格，再选一个开始制作。最多三张带水印预览免费，无需注册。'
+            : 'Choose a look to get started. Create up to three free watermarked previews without an account.'}
         </p>
       </header>
 

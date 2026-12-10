@@ -30,6 +30,7 @@ export async function POST(request: Request) {
     const tool = body?.tool === 'hand-drawn-photo' ? 'hand-drawn-photo' : 'pet-portrait';
     const successUrl = new URL(`/${locale}/tools/${tool}`, origin);
     successUrl.searchParams.set('purchase', 'generation-credits');
+    if (tool === 'pet-portrait' && body?.resumeAtResults === true) successUrl.hash = 'portrait-results';
     if (language === 'es' || language === 'fr') successUrl.searchParams.set('lang', language);
     return json({ url: await generationCheckout(user, successUrl.href) });
   } catch (error) { return failure(error); }

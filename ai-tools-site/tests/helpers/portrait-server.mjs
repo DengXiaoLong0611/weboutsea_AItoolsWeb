@@ -48,6 +48,7 @@ export function loadPortraitServer(db, overrides = {}) {
 }
 export function rowsQuery(rows, onUpdate = () => {}) {
   const q = { data: rows, error: null, select() { return this; }, eq() { return this; }, in() { return this; },
+    is() { return this; }, gt() { return this; },
     update(value) { onUpdate(value); return this; }, upsert() { return this; }, insert() { return this; }, delete() { return this; },
     order() { return this; }, limit() { return this; }, lt() { return this; },
     maybeSingle: async () => ({ data: rows[0] ?? null, error: null }),
