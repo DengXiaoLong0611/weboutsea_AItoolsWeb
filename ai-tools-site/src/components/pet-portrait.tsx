@@ -714,7 +714,7 @@ export default function PetPortrait({ locale, mode = 'main', home = false }: { l
         <h2>{t.gallery}</h2>
         {gallery.creditMode && <p>{resultCopy.available} {resultCopy.actions}</p>}
         <div className="portrait-grid">
-          {gallery.scenes.map(scene => <article key={scene}>
+          {gallery.scenes.map(scene => <article key={scene} className={processing ? 'is-generating' : undefined}>
             <button type="button" className="portrait-image" onClick={() => open(scene)} aria-label={`${t.preview}: ${name(scene)}`}>
               {/* The preview is retrieved by this browser with its private session cookie. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
