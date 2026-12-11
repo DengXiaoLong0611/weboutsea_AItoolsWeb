@@ -159,12 +159,21 @@ buyCredits?.addEventListener('click', async () => {
     const response = await fetch('/api/generation-credits', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ locale, tool: 'hand-drawn-photo' }),
+      signal: AbortSignal.timeout(20_000),
     });
-    if (!response.ok) throw new Error();
+    if (!response.ok) {
+      allowanceText.textContent = response.status === 401
+        ? (en ? 'Your session has expired. Sign in again before buying credits.' : '登录已过期，请重新登录后购买点数。')
+        : response.status === 403
+          ? (en ? 'Checkout failed the security check. Reload this page and try again.' : '结账未通过安全校验，请刷新当前页面后重试。')
+          : (en ? 'Checkout is temporarily unavailable. Try again later; no card payment was attempted on this page.' : '结账服务暂不可用，请稍后再试；当前页面尚未发起银行卡扣款。');
+      buyCredits.disabled = false;
+      return;
+    }
     const { url } = await response.json();
     globalThis.location.assign(url);
   } catch {
-    allowanceText.textContent = en ? 'Could not open checkout.' : '暂时无法打开结账。';
+    allowanceText.textContent = en ? 'Could not open checkout. Check your connection and try again.' : '无法打开结账，请检查网络后重试。';
     buyCredits.disabled = false;
   }
 });
@@ -183,6 +192,14 @@ function refreshAllowance() {
         purchase.hidden = !info.signedIn;
         purchase.querySelector('a')?.setAttribute('hidden', '');
         purchase.querySelectorAll('p').forEach(paragraph => { paragraph.hidden = true; });
+        if (!purchase.querySelector('.drawing-payment-methods') && document.createElement) {
+          const methods = document.createElement('aside');
+          methods.className = 'drawing-payment-methods';
+          methods.textContent = en
+            ? 'Secure checkout with Creem · Credit / debit card · Apple Pay · Google Pay · Alipay. Available methods depend on your location, billing address and device. UnionPay acceptance is not confirmed. Card acceptance is subject to checkout and your bank’s approval. If charged without receiving credits, contact support before paying again.'
+            : '通过 Creem 安全结账 · 信用卡 / 借记卡 · Apple Pay · Google Pay · 支付宝。可用方式取决于所在地区、账单地址及设备。银联支持尚未确认；银行卡是否可用以结账及发卡行验证结果为准。若已扣款但点数未到账，请先联系客服，再决定是否重新支付。';
+          purchase.appendChild(methods);
+        }
         if (buyCredits) {
           buyCredits.disabled = false;
           buyCredits.textContent = en ? 'Buy generation credits' : '购买生成点数';

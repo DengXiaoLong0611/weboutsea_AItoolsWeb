@@ -19,3 +19,10 @@ description: Use when configuring Creem checkout, generation credits, payment me
 商品、收款资格、政策、客服邮箱、价格权益与复审流程见 [支付上线](references/launch.md)。将经认证的内部用户与当前环境的 Creem Customer 绑定，按服务端配置创建结账。`Live Payments Not Enabled` 属于商家收款资格问题，不能用成功回跳证明开通。品牌客服邮箱在外部测试信收到后再公开更新。
 
 AI 商品交付、审核 ID、稳定任务引用、扣点、冲正和正式复审证据统一读 [AI 审核与点数](../creem-ai-generation/SKILL.md)，本技能不重复维护该流程。价格与免费承诺以当前商品和真实 API 行为为准。
+
+## 结账前的支付方式说明
+
+- `PaymentMethods` 组件集中维护肖像及账户购买入口的中、英、西、法说明；静态手绘入口同步中英文简要说明。
+- 2026-12-11 核验的官方 [支付方式](https://docs.creem.io/merchant-of-record/finance/payment-methods) 只将银行卡写作 Cards，并列出 Apple Pay、Google Pay、Alipay、iDEAL、Alipay HK。展示随商品类型、买家地区、账单地址、价格及设备变化，平台清单不能当作当前商户全部开通证明。
+- 未取得商户或支付方的明确证据前，不将 Visa、Mastercard、银联、CB 等卡组织标为已接受，也不因底层 SDK 支持而宣称商户支持。支付宝不等于直接受理银联；法国 CB 联名卡和西班牙 Bizum 应分别解释。
+- Creem 托管字段与银行拒付提示由其控制；本站仅区分创建结账时的登录过期、安全校验、服务不可用与连接失败，不把开户/网络错误猜成卡被拒。已扣款未到账先对账，避免诱导重复支付。

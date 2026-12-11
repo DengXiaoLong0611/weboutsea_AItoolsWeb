@@ -51,3 +51,21 @@
 }
 
 .generation-wallet .portrait-button:disabled { opacity: .65; cursor: default; }
+
+.generation-checkout { flex-basis: 100%; min-width: 0; }
+.generation-checkout > .portrait-button { display: inline-flex; align-items: center; gap: .5rem; }
+.generation-checkout > .generation-wallet-error { margin-top: .65rem; }
+.payment-methods { margin-top: .75rem; max-width: 48rem; padding: .8rem; border: 1px solid #cbded4; border-radius: .5rem; background: #f6faf7; font-size: .875rem; line-height: 1.65; color: #405c54; }
+.payment-methods p { margin: .4rem 0; }
+.payment-methods .payment-methods-heading { font-weight: 650; color: #173f37; }
+.payment-methods-list { display: flex; flex-wrap: wrap; gap: .4rem; padding: 0; margin: .45rem 0; list-style: none; }
+.payment-methods-list li { display: inline-flex; align-items: center; gap: .4rem; padding: .2rem .55rem; border: 1px solid #bdcec5; border-radius: .35rem; background: #fff; color: #173f37; }
+.payment-methods summary { cursor: pointer; padding: .4rem 0; font-weight: 600; }
+.payment-methods summary:focus-visible { outline: 2px solid #225c52; outline-offset: 3px; }
+.payment-methods dl { margin: .5rem 0; }
+.payment-methods dt { margin-top: .65rem; font-weight: 650; color: #173f37; }
+.payment-methods dd { margin: .2rem 0 .6rem; }
+.payment-methods a { text-decoration: underline; text-underline-offset: .2em; }
+.checkout-spinner { width: 1rem; height: 1rem; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: checkout-spin .8s linear infinite; }
+@keyframes checkout-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .checkout-spinner { animation: none; } }
