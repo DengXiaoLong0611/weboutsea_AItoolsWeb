@@ -14,3 +14,15 @@ test('portrait upload rejects unsupported or oversized files', () => {
   const oversized = new File([new Uint8Array(portraitUploadLimits.maxBytes + 1)], 'large.jpg', { type: 'image/jpeg' });
   assert.deepEqual(validatePortraitPhoto(oversized), { ok: false, reason: 'size' });
 });
+
+test('portrait upload accepts iPhone photos with a HEIC type or missing MIME type', () => {
+  for (const [name, type] of [
+    ['IMG_1234.HEIC', 'image/heic'],
+    ['IMG_1234.heif', 'image/heif'],
+    ['IMG_1234.HEIC', ''],
+    ['IMG_1234.heif', 'application/octet-stream'],
+  ]) {
+    assert.equal(validatePortraitPhoto(new File(['photo'], name, { type })).ok, true);
+  }
+  assert.equal(validatePortraitPhoto(new File(['photo'], 'photo.heic', { type: 'image/gif' })).ok, false);
+});

@@ -14,6 +14,11 @@ description: Use when designing a responsive AI image form, optional prompt cont
 
 参考 [肖像组件](../../../ai-tools-site/src/components/pet-portrait.tsx) 和 [生成等待规范](../../../ai-tools-site/技术栈原理与开发指导.md)。
 
+## 礼物入口与手机上传
+
+- 中英文礼物页在 `/en/gift` 和 `/zh/gift`，使用对应的参考照和成品示例。主按钮进入现有照片页，预选 Studio embrace，沿用原有的预览、解锁和下载流程。
+- 肖像上传接受 HEIC/HEIF。优先用浏览器解码，需要时按需加载备用解码器，转 JPEG 后再上传。真机验收分别从 iPhone 相册和「文件」选取，后者用于确认原始 HEIC 的解码路径。
+
 ## 上线文案与权益
 
 FAQ 覆盖输入、登录节点、免费范围、计价、交付、失败与客服；多语言同步。样例使用真实对应的输入和成片，说明示例身份，保留用户已选素材。主按钮附近说明币种、每次消耗、扣点时机及下载和重做的收费规则，后台未实现的权益不得对外承诺。

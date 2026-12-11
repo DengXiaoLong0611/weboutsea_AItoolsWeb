@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } fro
 import { copy, studioCopy, portraitResultCopy, type PortraitLanguage } from '@/lib/pet-portrait/copy';
 import { priceInCents, sceneIds, scenes, sceneName, portraitRequestLimit, previewQueue, previewLimit, referenceRoles, type PortraitCategory, type PortraitSubjects, type Scene } from '@/lib/pet-portrait/catalog';
 import { restorePortraitDraft } from '@/lib/pet-portrait/workflow';
-import { portraitUploadLimits, validatePortraitPhoto } from '@/lib/pet-portrait/upload';
+import { isPortraitHeic, portraitPhotoAccept, portraitUploadLimits, validatePortraitPhoto } from '@/lib/pet-portrait/upload';
 import './pet-portrait.css';
 import PortraitRounds from './portrait-rounds';
 import { GenerationCreditCheckoutButton, GenerationWallet, WalletAccountLink } from './generation-wallet';
@@ -35,8 +35,11 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
 }
 
 async function preparePhoto(file: File) {
-  if (!validatePortraitPhoto(file).ok) throw new Error('files');
-  const bitmap = await createImageBitmap(file).catch(() => { throw new Error('files'); });
+  const bitmap = await createImageBitmap(file).catch(async error => {
+    if (!isPortraitHeic(file)) throw error;
+    const { heicTo } = await import('heic-to/csp');
+    return heicTo({ blob: file, type: 'bitmap' });
+  });
   try {
     const scale = Math.min(1, 1400 / Math.max(bitmap.width, bitmap.height));
     const canvas = document.createElement('canvas');
@@ -47,10 +50,14 @@ async function preparePhoto(file: File) {
     context.fillStyle = '#fff';
     context.fillRect(0, 0, canvas.width, canvas.height);
     context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    return await new Promise<Blob>((resolve, reject) => canvas.toBlob(blob => {
+    const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(blob => {
       if (blob && blob.size <= 1_800_000) resolve(blob);
       else reject(new Error('files'));
     }, 'image/jpeg', .88));
+    return {
+      file: new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: blob.type }),
+      small: Math.min(bitmap.width, bitmap.height),
+    };
   } finally { bitmap.close(); }
 }
 
@@ -87,6 +94,8 @@ export default function PetPortrait({ locale, mode = 'main', home = false }: { l
   const [modal, setModal] = useState<{ scene: Scene; print: boolean }>();
   const [printReady, setPrintReady] = useState(false);
   const [dedication, setDedication] = useState('');
+  const photoSelection = useRef({ person: 0, pet: 0 });
+  const [preparingPhoto, setPreparingPhoto] = useState({ person: false, pet: false });
   const [personFile, setPersonFile] = useState<File>();
   const [petFile, setPetFile] = useState<File>();
   const [personPreview, setPersonPreview] = useState('');
@@ -238,36 +247,39 @@ export default function PetPortrait({ locale, mode = 'main', home = false }: { l
   async function setPhoto(role: 'person' | 'pet', file?: File) {
     const setFile = role === 'person' ? setPersonFile : setPetFile;
     const setPreview = role === 'person' ? setPersonPreview : setPetPreview;
+    const selection = ++photoSelection.current[role];
+    setPreparingPhoto(current => ({ ...current, [role]: false }));
+    setFile(undefined);
+    setPreview('');
     setPhotoErrors(current => ({ ...current, [role]: '' }));
     setPhotoWarnings(current => ({ ...current, [role]: '' }));
-    if (!file) {
-      setFile(undefined);
-      setPreview('');
-      return;
-    }
+    if (!file) return;
     const validation = validatePortraitPhoto(file);
     if (!validation.ok) {
-      setFile(undefined);
-      setPreview('');
       setPhotoErrors(current => ({
         ...current,
         [role]: validation.reason === 'size' ? t.fileSize : t.fileType,
       }));
       return;
     }
+    setPreparingPhoto(current => ({ ...current, [role]: true }));
     try {
-      const bitmap = await createImageBitmap(file);
-      const small = Math.min(bitmap.width, bitmap.height);
-      bitmap.close();
-      setFile(file);
-      setPreview(URL.createObjectURL(file));
+      const prepared = await preparePhoto(file);
+      if (photoSelection.current[role] !== selection) return;
+      setFile(prepared.file);
+      setPreview(URL.createObjectURL(prepared.file));
+      const { small } = prepared;
       if (small < portraitUploadLimits.recommendedPixels) {
         setPhotoWarnings(current => ({ ...current, [role]: t.lowResolution }));
       }
     } catch {
-      setFile(undefined);
-      setPreview('');
-      setPhotoErrors(current => ({ ...current, [role]: t.readPhoto }));
+      if (photoSelection.current[role] === selection) {
+        setPhotoErrors(current => ({ ...current, [role]: t.readPhoto }));
+      }
+    } finally {
+      if (photoSelection.current[role] === selection) {
+        setPreparingPhoto(current => ({ ...current, [role]: false }));
+      }
     }
   }
 
@@ -333,7 +345,8 @@ export default function PetPortrait({ locale, mode = 'main', home = false }: { l
     setBatch({ total: queue.length, ready: 0, stepStarted: 0 });
     setProgressStage('preparing');
     try {
-      const [person, pet] = await Promise.all([needsPerson && personFile ? preparePhoto(personFile) : undefined, preparePhoto(petFile)]);
+      const person = needsPerson ? personFile : undefined;
+      const pet = petFile;
       for (const scene of queue) {
         setProgressStage('uploading');
         setBatch(current => ({ ...current, stepStarted: Math.floor((Date.now() - startTime) / 1000) }));
@@ -445,11 +458,9 @@ export default function PetPortrait({ locale, mode = 'main', home = false }: { l
       await request<{ deleted: boolean }>(api, { method: 'DELETE' });
       setGallery(current => current && ({ ...current, scenes: [], paid: [] }));
       setSelected([]);
-      setPersonFile(undefined);
-      setPetFile(undefined);
+      void setPhoto('person');
+      void setPhoto('pet');
       setExtraRequest('');
-      setPersonPreview('');
-      setPetPreview('');
       setJobs([]); setMonitoring(false); setFailedJobId(''); setRecoveryLink('');
       try { sessionStorage.removeItem('pet-portrait-draft'); } catch { /* Optional storage. */ }
       setGallery(await request<Gallery>(api));
@@ -635,11 +646,16 @@ export default function PetPortrait({ locale, mode = 'main', home = false }: { l
                 <div className="portrait-upload-actions">
                   <label className="portrait-upload-button">
                     {file ? t.replace : t.uploadPhoto}
-                    <input type="file" accept="image/jpeg,image/png,image/webp" onChange={event => void setPhoto(role, event.target.files?.[0])} />
+                    <input type="file" accept={portraitPhotoAccept} onChange={event => {
+                      const file = event.currentTarget.files?.[0];
+                      event.currentTarget.value = '';
+                      if (file) void setPhoto(role, file);
+                    }} />
                   </label>
                   {file && <button type="button" onClick={() => void setPhoto(role)}>{t.remove}</button>}
                 </div>
                 <p className="portrait-photo-guide">{role === 'person' ? studio.personGuide : studio.petGuide}</p>
+                {preparingPhoto[role] && <p role="status"><progress aria-label={t.progress.preparing} /> {t.progress.preparing}</p>}
                 {warning && <p className="portrait-upload-warning" role="status">{warning}</p>}
                 {errors && <p className="portrait-upload-error" role="alert">{errors}</p>}
               </div>;
