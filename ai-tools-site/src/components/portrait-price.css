@@ -1,0 +1,9 @@
+.portrait-price { margin-top:1.2rem; max-width:32rem; color:#204f42; font-size:.94rem; line-height:1.5; }
+.portrait-price dl { display:grid; grid-template-columns:1fr 1fr; margin:0; padding:1rem 0; border-block:1px solid #c4d6ce; }
+.portrait-price dl div { padding-right:.6rem; }
+.portrait-price dl div + div { border-left:1px solid #c4d6ce; padding:0 0 0 1rem; }
+.portrait-price dt { font-size:.86rem; color:#50665f; }
+.portrait-price dd { margin:.1rem 0 0; font-weight:700; font-size:clamp(1rem,1.4vw,1.15rem); }
+.portrait-price summary { cursor:pointer; padding:.75rem 0; font-weight:650; }
+.pack-price { display:grid; gap:.2rem; margin:.55rem 0; padding:.8rem 1rem; border-radius:.7rem; background:#edf4ee; color:#224a40; font-size:.91rem; line-height:1.5; overflow-wrap:anywhere; }
+.generation-checkout .pack-price { flex-basis:100%; width:100%; }

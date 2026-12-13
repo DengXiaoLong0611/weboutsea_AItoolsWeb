@@ -6,12 +6,16 @@ import { isLocale } from "@/lib/i18n";
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-  return locale === "zh" ? {
-    title: "Pet With Me：AI 人宠合照与宠物纪念肖像",
-    description: "用你和宠物的两张单照制作一张 AI 合照。即使从未拍过合照，也能用珍藏的照片纪念你们的陪伴。",
-  } : {
-    title: "Pet With Me: AI Portraits of You and Your Pet",
-    description: "No photo together with your pet? Turn a photo of you and a photo of your pet into one AI portrait. Choose a style and make a keepsake worth framing.",
+  const zh = locale === 'zh';
+  const title = zh ? 'AI 人宠合照｜两张单照合成一张肖像 · Pet With Me' : 'AI Pet Portraits From Two Separate Photos | Pet With Me';
+  const description = zh ? '上传一张本人照片和一张宠物照片，每个相册最多免费预览 3 张带水印合照。登录后用 1 点解锁一张无水印原片。' : 'Turn separate photos of you and your pet into one portrait. Preview up to three watermarked images per gallery for free. Unlock a favorite for one credit.';
+  const url = `/${locale}`;
+  const images = [{ url: '/tools/pet-portrait/guide-result.webp', alt: zh ? 'AI 人宠合照示例' : 'AI portrait of a person with their pet' }];
+  return {
+    title, description,
+    openGraph: { title, description, url, siteName: 'Pet With Me', images, type: 'website' },
+    twitter: { card: 'summary_large_image', title, description, images },
+    alternates: { canonical: url, languages: { en: '/en', 'zh-CN': '/zh', 'x-default': '/en' } },
   };
 }
 

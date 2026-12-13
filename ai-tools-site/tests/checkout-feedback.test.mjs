@@ -10,3 +10,12 @@ test('checkout failures distinguish login, security and service errors without i
   assert.equal(checkoutFailure(400, '<private provider payload>'), 'unavailable');
   assert.equal(checkoutFailure(undefined), 'connection');
 });
+
+import { walletRefreshDelays } from '../src/lib/creem/checkout-feedback.ts';
+
+test('credit checkout returns get bounded wallet reads even on localized routes', () => {
+  assert.deepEqual(walletRefreshDelays('?lang=fr&purchase=generation-credits'), [3000, 10000]);
+  for (const search of ['', '?purchase=credits', '?checkout_id=legacy', '?purchase=success']) {
+    assert.deepEqual(walletRefreshDelays(search), []);
+  }
+});

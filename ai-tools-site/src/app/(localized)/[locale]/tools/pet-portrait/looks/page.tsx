@@ -10,7 +10,7 @@ import { Suspense } from 'react';
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-  return { title: locale === 'zh' ? '选择宠物与主人肖像风格 · Pet With Me' : 'Choose a Portrait Style · Pet With Me' };
+  return { alternates: { canonical: `/${locale}/tools/pet-portrait/looks`, languages: { en: '/en/tools/pet-portrait/looks', 'zh-CN': '/zh/tools/pet-portrait/looks' } }, title: locale === 'zh' ? '选择宠物与主人肖像风格 · Pet With Me' : 'Choose a Portrait Style · Pet With Me' };
 }
 
 export default async function LooksPage({ params }: { params: Promise<{ locale: string }> }) {

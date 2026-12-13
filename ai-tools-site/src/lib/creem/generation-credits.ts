@@ -1,4 +1,5 @@
 import 'server-only';
+import { packOffer } from './offer';
 import { createClient, type User } from '@supabase/supabase-js';
 import { supabaseServer } from '../supabase/server';
 import { supabaseFetch } from '../supabase/transport';
@@ -154,4 +155,10 @@ export async function debitGeneration(auth: GenerationAuthorization, reference: 
 
 export async function reverseGeneration(walletId: string, transactionId: string) {
   await request(`customer-credits/accounts/${walletId}/reverse`, { transaction_id: transactionId });
+}
+
+export async function generationOffer() {
+  const { product, mode } = config();
+  if (!product) return null;
+  return packOffer(await request('products/' + product), product, mode === 'test');
 }

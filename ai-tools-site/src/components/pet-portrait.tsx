@@ -10,6 +10,7 @@ import { isPortraitHeic, portraitPhotoAccept, portraitUploadLimits, validatePort
 import './pet-portrait.css';
 import PortraitRounds from './portrait-rounds';
 import { GenerationCreditCheckoutButton, GenerationWallet, WalletAccountLink } from './generation-wallet';
+import { PortraitPrice } from './portrait-price';
 import portraitHelp from './portrait-help';
 import { SupportContacts } from './support-contacts';
 
@@ -286,6 +287,8 @@ export default function PetPortrait({ locale, mode = 'main', home = false }: { l
   async function copyShareLink() {
     const url = new URL(home ? `/${locale}` : `/${locale}/tools/pet-portrait`, window.location.origin);
     if (language === 'es' || language === 'fr') url.searchParams.set('lang', language);
+    url.searchParams.set("utm_source", "share");
+    url.searchParams.set("utm_medium", "referral");
     try {
       await navigator.clipboard.writeText(url.href);
       setShareFeedback({ manualUrl: '' });
@@ -560,7 +563,7 @@ export default function PetPortrait({ locale, mode = 'main', home = false }: { l
           {shareFeedback && <small>{shareFeedback.manualUrl ? t.copyManually : t.linkCopied}</small>}
         </div>
         {shareFeedback?.manualUrl && <input className="portrait-share-url" aria-label={t.copyLink} readOnly value={shareFeedback.manualUrl} onFocus={event => event.target.select()} />}
-        {(home || gallery) && <small>{gallery?.creditMode ? freeMessage : t.free}</small>}
+        {gallery?.creditMode ? <PortraitPrice language={language} /> : gallery && <small>{t.free}</small>}
       </div>
       <div className="portrait-example" role="group" aria-label={t.exampleFlow}>
         <div className="portrait-example-inputs">
@@ -672,7 +675,7 @@ export default function PetPortrait({ locale, mode = 'main', home = false }: { l
           <p>{t.consent}</p>
           <div className="portrait-submit">
             <button className="portrait-button" disabled={!canStart || !selectedLook || photosReady !== photosNeeded}>{t.continue}</button>
-            <small>{gallery?.creditMode && gallery.previewRemaining !== undefined ? `${freeMessage} (${gallery.previewRemaining} ${language === 'zh' ? '张可用' : language === 'es' ? 'disponibles' : language === 'fr' ? 'disponibles' : 'remaining'})` : t.free}</small>
+            <small>{gallery?.creditMode && gallery.previewRemaining !== undefined ? `${freeMessage} (${gallery.previewRemaining} ${language === 'zh' ? '张可用' : language === 'es' ? 'disponibles' : language === 'fr' ? 'disponibles' : 'remaining'}) · ${resultCopy.unlock}` : t.free}</small>
           </div>
         </fieldset>
       </form>}
@@ -705,8 +708,13 @@ export default function PetPortrait({ locale, mode = 'main', home = false }: { l
       {jobs.some(job => job.status === 'failed' && portraitFailure(job) === 'reviewRequired') && !processing && <p role="status">{t.reviewRequired}</p>}
       {needsCredits ? <div className="generation-wallet portrait-credit-recovery" ref={creditRecovery} tabIndex={-1}>
         <p role="alert" className="generation-wallet-error">{message}</p>
-        <GenerationCreditCheckoutButton language={language} />
+        <GenerationCreditCheckoutButton language={language} resumeAtResults />
       </div> : error && <p role="alert" className="portrait-error">{message}</p>}
+      {failedJobId && !processing && !!gallery?.scenes.length && <p role="status">
+        {{ zh: '已生成的预览仍在相册中。重试只会处理失败的那一张。', en: 'Your existing previews are saved. Retry only processes the failed image.',
+          es: 'Tus vistas previas siguen en la galería. Solo se reintentará la imagen fallida.',
+          fr: 'Vos aperçus restent dans la galerie. Seule l’image en échec sera relancée.' }[language]}
+      </p>}
       {failedJobId && !processing && <button type="button" className="portrait-button secondary" onClick={() => void retryFailedJob()}>
         {language === 'zh' ? '重试失败任务' : language === 'es' ? 'Reintentar tarea' : language === 'fr' ? 'Réessayer la tâche' : 'Retry failed task'}
       </button>}
@@ -749,7 +757,7 @@ export default function PetPortrait({ locale, mode = 'main', home = false }: { l
     <section className="portrait-keepsakes"><h2>{language === 'zh' ? '把陪伴继续珍藏' : 'Make a little more of the moment'}</h2><p>{language === 'zh' ? '购买的合照可以继续做手绘或相框；也可以直接上传自己的照片，独立使用这些服务。' : 'Use your purchased portrait, or upload your own photo to either service.'}</p>
       <div className="portrait-order-buttons"><Link className="portrait-button secondary" href={`/${locale}/tools/hand-drawn-photo/`}>{language === 'zh' ? '宠物 AI 手绘' : 'AI hand-drawn artwork'}</Link><Link className="portrait-button secondary" href={`/${locale}/tools/pet-photo/`}>{language === 'zh' ? '相框与相册 / PDF' : 'Frames & albums / PDF'}</Link></div>
     </section>
-    {home && <section className="portrait-faq" id="faq" aria-labelledby="portrait-faq-title">
+    {mode === 'main' && <section className="portrait-faq" id="faq" aria-labelledby="portrait-faq-title">
       <h2 id="portrait-faq-title">{faqTitle}</h2>
       {questions.map(([question, answer]) => <details key={question}>
         <summary>{question}</summary>
@@ -758,7 +766,7 @@ export default function PetPortrait({ locale, mode = 'main', home = false }: { l
     </section>}
     <nav className="portrait-legal" aria-label="Legal">
       <Link href={`/${locale}/privacy`}>{language === 'zh' ? '隐私政策' : 'Privacy Policy'}</Link>
-      {home && <>
+      {mode === 'main' && <>
         <Link href={`/${locale}/terms`}>{language === 'zh' ? '服务条款' : 'Terms of Service'}</Link>
         <Link href={`/${locale}/acceptable-use`}>{language === 'zh' ? 'AI 使用规则' : 'AI Acceptable Use'}</Link>
         <SupportContacts zh={language === 'zh'} />

@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { accountLanguage, accountRoute, accountText } from '@/lib/account-language';
-import { checkoutFailure, type CheckoutFailure } from '@/lib/creem/checkout-feedback';
+import { checkoutFailure, walletRefreshDelays, type CheckoutFailure } from '@/lib/creem/checkout-feedback';
+import { PackPrice } from './portrait-price';
 import { PaymentMethods } from './payment-methods';
 import './generation-wallet.css';
 
@@ -26,12 +27,17 @@ function useGenerationWallet(generating: boolean) {
             setWallet(result);
             setError(false);
           }
-        }).catch(() => { if (!current.signal.aborted) setError(true); });
+        }).catch(() => { if (!current.signal.aborted) setError(true); })
+        .finally(() => { if (controller === current) controller = undefined; });
     }
     refresh();
+    const timers = walletRefreshDelays(window.location.search).map(delay =>
+      window.setTimeout(() => { if (!controller) refresh(); }, delay)
+    );
     window.addEventListener('focus', refresh);
     return () => {
       controller?.abort();
+      timers.forEach(timer => window.clearTimeout(timer));
       window.removeEventListener('focus', refresh);
     };
   }, [generating]);
@@ -55,6 +61,7 @@ export function WalletAccountLink({ locale, language = locale, generating = fals
 
 export function GenerationWallet({ locale, language = locale, generating }: { locale: string; language?: string; generating: boolean }) {
   const { wallet, error } = useGenerationWallet(generating);
+  const [returned] = useState(() => typeof window !== 'undefined' && walletRefreshDelays(window.location.search).length > 0);
   const lang = accountLanguage(language);
   const t = accountText(lang);
   const studio = `/${lang === 'zh' ? 'zh' : 'en'}/tools/pet-portrait`;
@@ -62,10 +69,16 @@ export function GenerationWallet({ locale, language = locale, generating }: { lo
 
   if (!wallet?.enabled && !error) return null;
   return <div className="generation-wallet" aria-live="polite">
+    {returned && <p role="status">{t(
+      'Check your balance before buying again. If charged without receiving credits, contact support.',
+      '请先核对余额。若已扣款但点数未到账，请联系支持，避免重复付款。',
+      'Revisa el saldo antes de volver a pagar. Si te cobraron sin recibir créditos, contacta con soporte.',
+      'Vérifiez votre solde avant de repayer. En cas de débit sans crédits, contactez le support.'
+    )}</p>}
     {error && <p className="generation-wallet-error">{t('Credits are temporarily unavailable. Please try again.', '点数服务暂不可用，请稍后重试。', 'Los créditos no están disponibles temporalmente. Inténtalo de nuevo.', 'Les crédits sont temporairement indisponibles. Réessayez.')}</p>}
     {wallet?.enabled && (wallet.signedIn ? <>
       <div className="generation-wallet-summary"><strong>{t(`${wallet.balance} credits remaining`, `剩余 ${wallet.balance} 点`, `${wallet.balance} créditos restantes`, `${wallet.balance} crédits restants`)}</strong>
-      <small>{t('1 credit per generation', '每次生成扣 1 点', '1 crédito por generación', '1 crédit par génération')}</small></div>
+      <small>{t('1 credit per portrait unlock', '解锁合照原片每张 1 点', '1 crédito por retrato desbloqueado', '1 crédit par portrait débloqué')}</small></div>
       <GenerationCreditCheckoutButton language={lang} disabled={generating} />
     </> : <a href={accountRoute('/auth/login', lang, destination)}>
       {t('Sign in to buy generation credits', '登录后购买生成点数', 'Inicia sesión para comprar créditos', 'Connectez-vous pour acheter des crédits')}
@@ -117,6 +130,7 @@ export function GenerationCreditCheckoutButton({ language, disabled = false, res
     connection: t('The connection was interrupted or timed out before checkout opened. Check your connection and try again.', '打开结账前连接中断或超时，请检查网络后重试。', 'La conexión se ha interrumpido o ha caducado antes de abrir el pago. Comprueba tu conexión e inténtalo de nuevo.', 'La connexion a été interrompue ou a expiré avant l’ouverture du paiement. Vérifiez votre connexion et réessayez.'),
   };
   return <div className="generation-checkout">
+    <PackPrice language={lang} />
     <button type="button" className="portrait-button" aria-busy={pending} disabled={pending || disabled} onClick={() => void buy()}>
         {pending && <span className="checkout-spinner" aria-hidden="true" />}
         {pending ? t('Opening checkout…', '正在打开结账…', 'Abriendo el pago…', 'Ouverture du paiement…') : t('Buy generation credits', '购买生成点数', 'Comprar créditos', 'Acheter des crédits')}

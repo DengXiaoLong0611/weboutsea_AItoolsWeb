@@ -6,10 +6,16 @@ import { isLocale } from '@/lib/i18n';
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
+  const zh = locale === 'zh';
+  const title = zh ? 'AI 人宠合照｜两张单照合成一张肖像 · Pet With Me' : 'AI Pet Portraits From Two Separate Photos | Pet With Me';
+  const description = zh ? '上传一张本人照片和一张宠物照片，每个相册最多免费预览 3 张带水印合照。登录后用 1 点解锁一张无水印原片。' : 'Turn separate photos of you and your pet into one portrait. Preview up to three watermarked images per gallery for free. Unlock a favorite for one credit.';
+  const url = `/${locale}/tools/pet-portrait`;
+  const images = [{ url: '/tools/pet-portrait/guide-result.webp', alt: zh ? 'AI 人宠合照示例' : 'AI portrait of a person with their pet' }];
   return {
-    title: locale === 'zh' ? '宠物与主人合照 · Pet With Me' : 'AI Portraits of You & Your Pet · Pet With Me',
-    description: locale === 'zh' ? '上传本人和宠物的独立照片，免登录试看 AI 合照。' : 'Create a shared portrait from two separate photos. Preview your AI pet portraits before buying.',
-    alternates: { canonical: `/${locale}/tools/pet-portrait`, languages: { en: '/en/tools/pet-portrait', 'zh-CN': '/zh/tools/pet-portrait', es: '/en/tools/pet-portrait?lang=es', fr: '/en/tools/pet-portrait?lang=fr' } },
+    title, description,
+    openGraph: { title, description, url, siteName: 'Pet With Me', images, type: 'website' },
+    twitter: { card: 'summary_large_image', title, description, images },
+    alternates: { canonical: url, languages: { en: '/en/tools/pet-portrait', 'zh-CN': '/zh/tools/pet-portrait', 'x-default': '/en/tools/pet-portrait' } },
   };
 }
 
