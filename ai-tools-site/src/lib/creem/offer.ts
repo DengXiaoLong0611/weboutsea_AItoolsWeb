@@ -6,5 +6,10 @@ export function packOffer(value: unknown, id: string, test: boolean) {
       typeof p.price !== 'number' || !Number.isSafeInteger(p.price) || p.price <= 0 ||
       typeof p.currency !== 'string' || !['USD','EUR','GBP','CNY','CAD','AUD'].includes(p.currency) ||
       typeof p.name !== 'string' || !p.name.trim()) return null;
-  return { name: p.name.trim().slice(0, 100), cents: p.price, currency: p.currency };
+  const grants = Array.isArray(p.features) ? p.features.filter(f =>
+    f?.type === 'customerCredits' && f.customer_credits?.requires_moderation === true
+  ) : [];
+  const amount = grants.length === 1 ? grants[0].customer_credits.amount : undefined;
+  const credits = typeof amount === 'string' && /^[1-9]\d{0,7}$/.test(amount) ? Number(amount) : undefined;
+  return { ...(credits ? { credits } : {}), name: p.name.trim().slice(0, 100), cents: p.price, currency: p.currency };
 }

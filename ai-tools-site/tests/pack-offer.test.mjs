@@ -13,3 +13,11 @@ test('no price for another product, inactive, mismatched environment or variable
   assert.equal(packOffer(product, id, true), null);
   assert.equal(packOffer(null, id, false), null);
 });
+test('quote only counts an unambiguous AI generation wallet grant', () => {
+  const grant = {type:'customerCredits', customer_credits:{amount:'10', requires_moderation:true}};
+  const credits = features => packOffer({...product, features}, id, false).credits;
+  assert.equal(credits([grant]), 10);
+  assert.equal(credits([grant,grant]), undefined);
+  assert.equal(credits([{...grant,customer_credits:{amount:'5'}}]), undefined);
+  assert.equal(credits([{...grant,customer_credits:{amount:'0',requires_moderation:true}}]), undefined);
+});

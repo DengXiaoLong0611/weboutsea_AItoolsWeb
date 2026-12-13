@@ -7,3 +7,4 @@
 .portrait-price summary { cursor:pointer; padding:.75rem 0; font-weight:650; }
 .pack-price { display:grid; gap:.2rem; margin:.55rem 0; padding:.8rem 1rem; border-radius:.7rem; background:#edf4ee; color:#224a40; font-size:.91rem; line-height:1.5; overflow-wrap:anywhere; }
 .generation-checkout .pack-price { flex-basis:100%; width:100%; }
+.portrait-hero h1 { text-wrap: balance; } .portrait-hero p { text-wrap: pretty; }

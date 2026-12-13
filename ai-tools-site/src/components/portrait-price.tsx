@@ -17,9 +17,11 @@ export function PackPrice({ language }: { language: string }) {
       .catch(() => { if (!abort.signal.aborted) setOffer(null); });
     return () => abort.abort();
   }, []);
+  const pack = t('Credit pack', '生成点数包', 'Paquete de créditos', 'Pack de crédits');
+  const unit = t('credits', '点', 'créditos', 'crédits');
   return <div className="pack-price" role="status">
     {offer === undefined ? t('Checking price…','正在查询价格…','Consultando precio…','Vérification du prix…') :
-      offer ? <><strong>{offer.name} · {new Intl.NumberFormat(lang, {style:'currency', currency:offer.currency, currencyDisplay:'code'}).format(offer.cents / 100)}</strong>
+      offer ? <><strong>{pack}{offer.credits ? ` · ${offer.credits} ${unit}` : ''} · {new Intl.NumberFormat(lang, {style:'currency', currency:offer.currency, currencyDisplay:'code'}).format(offer.cents / 100)}</strong>
         <span>{t('One-time purchase. Confirm the final total at checkout.', '一次性购买，最终含税金额以结账页为准。', 'Pago único. Confirma el total al pagar.', 'Achat unique. Vérifiez le total au paiement.')}</span></> :
         t('Check the pack size and total at checkout before paying.', '请在付款前核对结账页的点数和总价。', 'Comprueba los créditos y el total antes de pagar.', 'Vérifiez les crédits et le total avant de payer.')}
   </div>;

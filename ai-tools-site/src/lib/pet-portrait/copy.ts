@@ -33,7 +33,7 @@ export const copy = {
     stillProcessing: '任务已保存，刷新页面可重新查看进度，请勿重复提交。', reviewRequired: '这项任务的上游结果需要核查。为避免重复计费，未再次生成，请联系支持。', retryUnavailable: '此任务无法安全重试、已经过期或已达到重试上限。',
     subjectsLabel: '肖像主角', personPetLabel: '人宠合照', petOnlyLabel: '仅宠物', categoryLabel: '场景分类', categories: { all: '全部', studio: '影棚', cozy: '温馨居家', outdoors: '户外', playful: '趣味生活' }, catalogNote: '选择首选场景，每位访客最多生成 3 张预览；额外预览沿用相同的主角类型。',
     product: '定制品类', products: ['装框照片', '实体相册', '马克杯', '毛毯'], dedication: '照片题字（选填）',
-    back: '全部工具', looksNav: '风格', createNav: '开始制作', title: '和它同框，留一张好照片。', description: '上传一张你的照片和一张宠物照片。AI 会重新生成同一场景里的合照，让姿势、光影和互动自然统一。',
+    back: '全部工具', looksNav: '风格', createNav: '开始制作', title: '两张单照，一张合影。', description: '选一张你的照片，再选一张它的。即使从没一起面对镜头，也能用 AI 做一张你们的合照。',
     copyLink: '复制链接', linkCopied: '链接已复制', copyManually: '请手动复制下方链接。',
     start: '生成我的合照', sample: 'AI 合照示例', how: '三步制作',
     exampleFlow: '两张独立照片生成一张合照的示例', merge: 'AI 合并',
