@@ -55,7 +55,7 @@ function createPortraitStore(token?: string, workerVisitor?: string) {
       if (error || count === null) throw new PortraitError('trialUnavailable', 503);
       return Math.max(0, 3 - count);
     },
-    async unlockPreview(scene: Scene, userId: string, authorize: (prompt: string, reference: string) => Promise<GenerationAuthorization>) {
+    async unlockPreview(scene: Scene, userId: string, authorize: (prompt: string, reference: string) => Promise<GenerationAuthorization>, expectedAmount: 1 | 5 = 1) {
       const found = await db.from('pet_portrait_jobs').select('id,prompt,parameters')
         .eq('visitor', visitor.id).eq('scene', scene).eq('status', 'completed')
         .gt('expires_at', new Date().toISOString()).maybeSingle();
@@ -80,6 +80,8 @@ function createPortraitStore(token?: string, workerVisitor?: string) {
       }
       if (authorization.userId !== userId) throw new PortraitError('selection', 403);
       if (/^cct_[A-Za-z0-9]+$/.test(job.parameters?.creditDebitId ?? '')) return;
+      // Don't change the amount on a previously authorized debit with an unknown outcome.
+      if ((authorization.amount ?? 1) !== expectedAmount) throw new PortraitError('unlockPending', 409);
       // Reuse the recorded authorization and Creem idempotency key after interruptions.
       const debit = await debitGeneration(authorization, reference);
       const saved = await db.from('pet_portrait_jobs').update({

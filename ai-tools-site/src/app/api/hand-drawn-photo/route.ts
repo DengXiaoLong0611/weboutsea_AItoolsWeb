@@ -1,6 +1,7 @@
 import { handleDrawingRequest, createDrawingGate } from '@/lib/pet-photo/server';
 import { editPetPhoto, getBailianConfig } from '@/lib/pet-photo/bailian';
 import { supabaseServer } from '@/lib/supabase/server';
+import { configuredCreditPacks } from '@/lib/creem/credit-packs';
 import { drawingCredits } from '@/lib/pet-photo/credit-store';
 import { screenGenerationPrompt } from '@/lib/creem/moderation';
 import { authorizeGeneration, debitGeneration, GenerationCreditsError, generationBalance, generationCreditsEnabled, generationUser, reverseGeneration, type GenerationAuthorization } from '@/lib/creem/generation-credits';
@@ -32,7 +33,7 @@ export async function GET(request: Request) {
         }), visitor.token, request);
       }
       return Response.json({ wallet: true, signedIn: true, freeRemaining: 0,
-        paidRemaining: Number(await generationBalance(user)), busy: false },
+        paidRemaining: Number(await generationBalance(user)), busy: false, packs: configuredCreditPacks(process.env) },
       { headers: { 'Cache-Control': 'private, no-store' } });
     }
     const credits = drawingCredits();

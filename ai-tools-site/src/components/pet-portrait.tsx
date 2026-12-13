@@ -9,6 +9,8 @@ import { restorePortraitDraft } from '@/lib/pet-portrait/workflow';
 import { isPortraitHeic, portraitPhotoAccept, portraitUploadLimits, validatePortraitPhoto } from '@/lib/pet-portrait/upload';
 import './pet-portrait.css';
 import PortraitRounds from './portrait-rounds';
+import { suggestedCreditPack } from '@/lib/creem/credit-packs';
+import { accountText } from '@/lib/account-language';
 import { GenerationCreditCheckoutButton, GenerationWallet, WalletAccountLink } from './generation-wallet';
 import portraitHelp from './portrait-help';
 import { SupportContacts } from './support-contacts';
@@ -25,7 +27,7 @@ function getExtraLanguage() {
 }
 function serverExtraLanguage() { return null; }
 const imageUrl = (action: string, scene: Scene) => `${api}?action=${action}&scene=${scene}`;
-type Gallery = { scenes: Scene[]; paid: Scene[]; checkout: boolean; printEmail: string | null; creditMode?: boolean; previewRemaining?: number; signedIn?: boolean };
+type Gallery = { scenes: Scene[]; paid: Scene[]; checkout: boolean; printEmail: string | null; creditMode?: boolean; previewRemaining?: number; signedIn?: boolean; unlockCost?: number; packs?: Array<{ credits: 5 | 10; cents: number }> };
 
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
   const response = await fetch(url, { ...options, cache: 'no-store' });
@@ -90,6 +92,7 @@ export default function PetPortrait({ locale, mode = 'main', home = false }: { l
   const [unlockIssue, setUnlockIssue] = useState<{ scene: Scene; reason: string }>();
   const [progressStage, setProgressStage] = useState<ProgressStage>();
   const [checkoutBusy, setCheckoutBusy] = useState(false);
+  const [selectionIssue, setSelectionIssue] = useState<{ reason: string; balance?: number }>();
   const [error, setError] = useState('');
   const [modal, setModal] = useState<{ scene: Scene; print: boolean }>();
   const [printReady, setPrintReady] = useState(false);
@@ -159,6 +162,10 @@ export default function PetPortrait({ locale, mode = 'main', home = false }: { l
   const money = (amount: number) => new Intl.NumberFormat(language, {
     style: 'currency', currency: 'USD', maximumFractionDigits: 0,
   }).format(amount / 100);
+  const exactPacks = gallery?.unlockCost === 5 && !!gallery.packs?.length;
+  const selectedOriginals = selected.filter(scene => !gallery?.paid.includes(scene));
+  const selectionCost = selectedOriginals.length * 5;
+  const suggestedPack = suggestedCreditPack(selectionCost, selectionIssue?.balance ?? 0);
   const amount = priceInCents(selected.length);
   const readyToBundle = gallery?.scenes.length === previewLimit && gallery.paid.length === 0;
   const canPick = (scene: Scene) => !gallery?.paid.includes(scene);
@@ -187,7 +194,15 @@ export default function PetPortrait({ locale, mode = 'main', home = false }: { l
       setMonitoring(existing.jobs.some(job => ['uploading', 'queued', 'processing'].includes(job.status)));
       const failed = existing.jobs.find(job => job.canRetry);
       if (failed) setFailedJobId(failed.id);
-      setSelected(value.scenes.filter(scene => !value.paid.includes(scene)).slice(0, 1));
+      const available = value.scenes.filter(scene => !value.paid.includes(scene));
+      let saved: Scene[] = [];
+      if (value.unlockCost === 5 && url.searchParams.get('purchase') === 'generation-credits') {
+        try {
+          const recent: unknown = JSON.parse(sessionStorage.getItem('portrait-selection') ?? '[]');
+          if (Array.isArray(recent)) saved = available.filter(scene => recent.includes(scene)).slice(0, 2);
+        } catch { /* The paid originals remain available when storage is disabled. */ }
+      }
+      setSelected(saved.length ? saved : available.slice(0, 1));
       if (session && value.paid.length) {
         url.searchParams.delete('checkout_id');
         url.searchParams.delete('purchase');
@@ -426,8 +441,37 @@ export default function PetPortrait({ locale, mode = 'main', home = false }: { l
     }
   }
 
+  async function unlockSelected() {
+    if (checkoutBusy || processing || !selectedOriginals.length) return;
+    setCheckoutBusy(true);
+    setSelectionIssue(undefined);
+    try { sessionStorage.setItem('portrait-selection', JSON.stringify(selectedOriginals)); } catch { /* optional */ }
+    try {
+      const response = await fetch(api + '?action=unlock-selected', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ scenes: selectedOriginals }),
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        setSelectionIssue({ reason: result.error || 'unavailable',
+          ...(typeof result.balance === 'number' ? { balance: result.balance } : {}) });
+        // An interruption can follow a successful individual unlock. Re-read the paid list.
+        await request<Gallery>(api).then(setGallery).catch(() => {});
+        return;
+      }
+      setGallery(current => current && { ...current, paid: [...new Set([...current.paid, ...selectedOriginals])] });
+    } catch {
+      setSelectionIssue({ reason: 'unlockPending' });
+      await request<Gallery>(api).then(setGallery).catch(() => {});
+    } finally {
+      setCheckoutBusy(false);
+    }
+  }
+
   function toggle(scene: Scene) {
-    if (canPick(scene)) setSelected(value => value.includes(scene) ? value.filter(id => id !== scene) : [...value, scene]);
+    setSelectionIssue(undefined);
+    if (canPick(scene)) setSelected(value => value.includes(scene) ? value.filter(id => id !== scene) :
+      exactPacks ? [...value.filter(canPick).slice(-1), scene] : [...value, scene]);
   }
   function open(scene: Scene, print = false) {
     setPrintReady(false);
@@ -513,6 +557,7 @@ export default function PetPortrait({ locale, mode = 'main', home = false }: { l
   const estimate = batch.total > 0
     ? Math.floor((batch.ready + (batchComplete ? 0 : Math.min(.9, Math.max(0, elapsed - batch.stepStarted) / 32))) * 100 / batch.total)
     : undefined;
+  const pricingText = accountText(language);
   const freeMessage = language === 'zh' ? '本相册可免费生成最多三张带水印预览。' : language === 'es' ? 'Hasta tres vistas previas gratuitas con marca de agua.' : language === 'fr' ? 'Jusqu’à trois aperçus gratuits avec filigrane.' : 'Up to three free watermarked previews per gallery.';
   const creditErrors: Record<string, string> = language === 'zh' ? {
     creditsLogin: '请先登录，再使用生成点数。', creditsRequired: '生成点数不足，请先购买点数。',
@@ -690,7 +735,7 @@ export default function PetPortrait({ locale, mode = 'main', home = false }: { l
           <button type="button" className="portrait-button secondary" onClick={() => setConfirming(false)}>{t.backStep}</button>
           <button type="button" className="portrait-button" disabled={processing} onClick={() => void generate()}>{gallery?.creditMode ? resultCopy.generate : t.startGeneration}</button>
         </div>
-        {gallery?.creditMode && <p>{freeMessage} {resultCopy.unlock}.</p>}
+        {gallery?.creditMode && <p>{freeMessage} {exactPacks ? pricingText('Original · US$5 per photo (5 credits).', '无水印原片 US$5／张（5 点）。', 'Original · US$5 por foto (5 créditos).', 'Original · US$5 par photo (5 crédits).') : resultCopy.unlock + '.'}</p>}
       </section>}
       {(processing || batchComplete) && <div className="portrait-progress">
         <div className="portrait-progress-header">
@@ -721,7 +766,9 @@ export default function PetPortrait({ locale, mode = 'main', home = false }: { l
               <img src={imageUrl('preview', scene)} alt={name(scene)} />
             </button>
             <strong>{name(scene)}</strong>
-            {canPick(scene) ? gallery.creditMode ? <div className="portrait-result-actions">
+            {canPick(scene) ? exactPacks
+              ? <label><input type="checkbox" checked={selectedOriginals.includes(scene)} disabled={checkoutBusy} onChange={() => toggle(scene)} /> {t.keep}</label>
+              : gallery.creditMode ? <div className="portrait-result-actions">
               {guest || unlockIssue?.scene === scene && unlockIssue.reason === 'creditsLogin'
                 ? <Link className="portrait-button" href={loginUrl}>{resultCopy.signIn}</Link>
                 : <button type="button" className="portrait-button" disabled={!!unlocking || processing}
@@ -734,6 +781,22 @@ export default function PetPortrait({ locale, mode = 'main', home = false }: { l
               : <><span>{t.paid}</span><a href={imageUrl('download', scene)}>{t.download}</a><button type="button" onClick={() => open(scene, true)}>{t.print}</button><Link href={`/${locale}/tools/hand-drawn-photo/?portrait=${scene}`}>{language === 'zh' ? '做成手绘' : 'Make an illustration'}</Link><Link href={`/${locale}/tools/pet-photo/?portrait=${scene}`}>{language === 'zh' ? '制作相框 / PDF' : 'Create a frame / PDF'}</Link></>}
           </article>)}
         </div>
+        {exactPacks && gallery.scenes.some(canPick) && <div className="portrait-order">
+          <div><h3>{pricingText('Choose one or two originals', '选择一张或两张原片', 'Elige uno o dos originales', 'Choisissez un ou deux originaux')}</h3>
+          <p>{pricingText('US$5 per original. Choose a US$5 or US$10 pack only if you need credits.', '每张 US$5。只有点数不足时才需要购买 US$5 或 US$10 点数包。',
+            'US$5 por original. Compra un paquete de US$5 o US$10 solo si necesitas créditos.', 'US$5 par original. Rechargez US$5 ou US$10 uniquement si nécessaire.')}</p></div>
+          <div className="portrait-order-buttons">
+            {guest || selectionIssue?.reason === 'creditsLogin' ? <Link className="portrait-button" href={loginUrl}>{resultCopy.signIn}</Link>
+              : <button className="portrait-button" type="button" aria-busy={checkoutBusy} disabled={!selectionCost || checkoutBusy || processing} onClick={() => void unlockSelected()}>
+                {checkoutBusy ? resultCopy.unlocking : `${pricingText('Unlock selected', '解锁所选', 'Desbloquear selección', 'Déverrouiller la sélection')}${selectionCost ? ` · US$${selectionCost}` : ''}`}
+              </button>}
+            {selectionIssue && selectionIssue.reason !== 'creditsLogin' && <div className="portrait-unlock-feedback">
+              <p role="alert">{creditErrors[selectionIssue.reason] ?? resultCopy.unlockError}</p>
+              {selectionIssue.reason === 'creditsRequired' && suggestedPack !== null && <GenerationCreditCheckoutButton language={language}
+                resumeAtResults packs={gallery.packs?.filter(pack => pack.credits === suggestedPack)} />}
+            </div>}
+          </div>
+        </div>}
         {!gallery.creditMode && !guest && gallery.scenes.some(canPick) && <div className="portrait-order">
           <div><h3>{t.choose}</h3><p>{t.quality}</p></div>
           {gallery.checkout ? <div className="portrait-order-buttons">

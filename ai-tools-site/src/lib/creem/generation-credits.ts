@@ -3,6 +3,7 @@ import { createClient, type User } from '@supabase/supabase-js';
 import { supabaseServer } from '../supabase/server';
 import { supabaseFetch } from '../supabase/transport';
 import { screenGenerationPrompt } from './moderation';
+import { configuredCreditPacks, packMatchesProduct, resolveCreditPack } from './credit-packs';
 
 export class GenerationCreditsError extends Error {
   constructor(public code: string, public status: number) { super(code); }
@@ -10,7 +11,7 @@ export class GenerationCreditsError extends Error {
 
 type Customer = { id: string; external_id?: string };
 type Wallet = { id: string; customer_id: string; name: string };
-export type GenerationAuthorization = { walletId: string; moderationId: string; userId: string };
+export type GenerationAuthorization = { walletId: string; moderationId: string; userId: string; amount?: 1 | 5 };
 
 export function generationCreditsEnabled() {
   return Boolean(process.env.CREEM_GENERATION_PRODUCT_ID?.trim());
@@ -119,8 +120,18 @@ export async function generationPayments(user: User) {
     Number.isSafeInteger(item.amount_paid) && /^[A-Z]{3}$/.test(item.currency)).slice(0, 10);
 }
 
-export async function generationCheckout(user: User, successUrl: string) {
-  const { product } = config();
+export async function generationCheckout(user: User, successUrl: string, requestedPack?: unknown) {
+  let { product } = config();
+  if (configuredCreditPacks(process.env).length) {
+    const pack = resolveCreditPack(process.env, requestedPack);
+    if (!pack) throw new GenerationCreditsError('invalidPack', 400);
+    const current = await request<{ id?: string; price?: number; currency?: string; billing_type?: string }>(
+      'products?product_id=' + encodeURIComponent(pack.productId));
+    if (!packMatchesProduct(pack, current)) throw new GenerationCreditsError('packUnavailable', 503);
+    product = pack.productId;
+  } else if (requestedPack !== undefined) {
+    throw new GenerationCreditsError('invalidPack', 400);
+  }
   const customer = await customerFor(user, true);
   const result = await request<{ checkout_url: string }>('checkouts', {
     product_id: product, customer: { id: customer }, success_url: successUrl,
@@ -134,19 +145,19 @@ export async function generationCheckout(user: User, successUrl: string) {
   return url.href;
 }
 
-export async function authorizeGeneration(user: User, prompt: string, reference: string): Promise<GenerationAuthorization> {
+export async function authorizeGeneration(user: User, prompt: string, reference: string, amount: 1 | 5 = 1): Promise<GenerationAuthorization> {
   const walletId = await walletFor(user);
-  if (!walletId || Number(await balanceOf(walletId)) < 1) throw new GenerationCreditsError('creditsRequired', 402);
+  if (!walletId || Number(await balanceOf(walletId)) < amount) throw new GenerationCreditsError('creditsRequired', 402);
   const moderation = await screenGenerationPrompt(prompt, `user:${user.id}:${reference}`).catch(() => {
     throw new GenerationCreditsError('moderationUnavailable', 503);
   });
   if (!moderation.allowed) throw new GenerationCreditsError('moderationBlocked', 422);
-  return { walletId, moderationId: moderation.moderationId, userId: user.id };
+  return { walletId, moderationId: moderation.moderationId, userId: user.id, amount };
 }
 
 export async function debitGeneration(auth: GenerationAuthorization, reference: string) {
   const result = await request<{ id: string }>(`customer-credits/accounts/${auth.walletId}/debit`, {
-    amount: '1', reference, idempotency_key: `debit:${reference}`, moderation_id: auth.moderationId,
+    amount: String(auth.amount ?? 1), reference, idempotency_key: `debit:${reference}`, moderation_id: auth.moderationId,
   });
   if (!result || !/^cct_[A-Za-z0-9]+$/.test(result.id)) throw new GenerationCreditsError('creditsUnavailable', 503);
   return result.id;

@@ -1,5 +1,6 @@
 import { GenerationCreditsError, generationBalance, generationCheckout, generationCreditsEnabled, generationUser } from '@/lib/creem/generation-credits';
 import { accountLanguage } from '@/lib/account-language';
+import { configuredCreditPacks } from '@/lib/creem/credit-packs';
 
 const headers = { 'Cache-Control': 'private, no-store' };
 const json = (data: unknown, status = 200) => Response.json(data, { status, headers });
@@ -11,9 +12,9 @@ function failure(error: unknown) {
 export async function GET() {
   if (!generationCreditsEnabled()) return json({ enabled: false });
   try {
-    return json({ enabled: true, signedIn: true, balance: await generationBalance(await generationUser()) });
+    return json({ enabled: true, signedIn: true, balance: await generationBalance(await generationUser()), packs: configuredCreditPacks(process.env) });
   } catch (error) {
-    if (error instanceof GenerationCreditsError && error.status === 401) return json({ enabled: true, signedIn: false });
+    if (error instanceof GenerationCreditsError && error.status === 401) return json({ enabled: true, signedIn: false, packs: configuredCreditPacks(process.env) });
     return failure(error);
   }
 }
@@ -32,6 +33,6 @@ export async function POST(request: Request) {
     successUrl.searchParams.set('purchase', 'generation-credits');
     if (tool === 'pet-portrait' && body?.resumeAtResults === true) successUrl.hash = 'portrait-results';
     if (language === 'es' || language === 'fr') successUrl.searchParams.set('lang', language);
-    return json({ url: await generationCheckout(user, successUrl.href) });
+    return json({ url: await generationCheckout(user, successUrl.href, body?.pack) });
   } catch (error) { return failure(error); }
 }

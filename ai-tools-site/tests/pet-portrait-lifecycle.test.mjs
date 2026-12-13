@@ -199,3 +199,23 @@ test('a saved watermarked preview unlocks once for its authenticated payer witho
   assert.deepEqual(calls, [['authorize', 'portrait-unlock:existing-preview'], ['debit', 'portrait-unlock:existing-preview']]);
   assert.equal(row.parameters.creditDebitId, 'cct_preview');
 });
+
+test('five-credit unlock debits exactly once and leaves an older unsettled one-credit debit untouched', async () => {
+  const userId = '22222222-2222-4222-8222-222222222222';
+  const row = { id: 'wallet-preview', prompt: 'saved', parameters: { galleryPreview: true } };
+  const debits = [];
+  const db = {
+    from: () => rowsQuery([row], value => Object.assign(row, value)),
+    storage: { from: () => ({ createSignedUrl: async () => ({ data: { signedUrl: 'https://storage.example/original' }, error: null }) }) },
+  };
+  const store = loadPortraitServer(db, { generationCredits: {
+    debitGeneration: async (auth, reference) => { debits.push([auth.amount, reference]); return 'cct_wallet'; },
+  } }).portraitStore('test-token');
+  const authorize = async () => ({ walletId: 'cca_test', moderationId: 'mod_test', userId, amount: 5 });
+  await store.unlockPreview('studio', userId, authorize, 5);
+  await store.unlockPreview('studio', userId, authorize, 5);
+  assert.deepEqual(debits, [[5, 'portrait-unlock:wallet-preview']]);
+  row.parameters = { galleryPreview: true, generationCredits: { walletId: 'cca_test', moderationId: 'moderation_old', userId } };
+  await assert.rejects(store.unlockPreview('studio', userId, authorize, 5), { status: 409 });
+  assert.equal(debits.length, 1);
+});

@@ -2,7 +2,8 @@ import { after, NextRequest, NextResponse } from 'next/server';
 import { readLimitedBody, PortraitBodyError } from '@/lib/pet-portrait/http';
 import { supabaseServer } from '@/lib/supabase/server';
 import { isScene } from '@/lib/pet-portrait/catalog';
-import { authorizeGeneration, GenerationCreditsError, generationCreditsEnabled, generationUser } from '@/lib/creem/generation-credits';
+import { configuredCreditPacks, portraitUnlockCost } from '@/lib/creem/credit-packs';
+import { authorizeGeneration, GenerationCreditsError, generationBalance, generationCreditsEnabled, generationUser } from '@/lib/creem/generation-credits';
 import { checkout, checkoutEnabled, PortraitError, portraitStore, visitorCookie, restorePortraitGallery } from '@/lib/pet-portrait/server';
 
 export const maxDuration = 240;
@@ -61,7 +62,8 @@ export async function GET(request: NextRequest) {
     const mailbox = process.env.PET_PORTRAIT_PRINT_EMAIL?.trim();
     const printEmail = mailbox && /^[\w.+-]+@[\w.-]+\.[a-z]{2,}$/i.test(mailbox) ? mailbox : null;
     const previewRemaining = creditMode ? await store.previewRemaining() : undefined;
-    const response = json({ scenes, paid, checkout: checkoutEnabled(), printEmail, creditMode, signedIn: Boolean(user), previewRemaining });
+    const response = json({ scenes, paid, checkout: checkoutEnabled(), printEmail, creditMode, signedIn: Boolean(user), previewRemaining,
+      unlockCost: portraitUnlockCost(process.env), packs: configuredCreditPacks(process.env) });
     if (token !== store.visitor.token) response.cookies.set(visitorCookie, store.visitor.token, {
       httpOnly: true, secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax', path: '/', maxAge: 60 * 60 * 24 * 365,
@@ -96,10 +98,34 @@ export async function POST(request: NextRequest) {
       const user = await generationUser();
       const body = await bodyRequest.json().catch(() => null);
       if (!isScene(body?.scene)) throw new PortraitError('selection', 400);
-      await store.unlockPreview(body.scene, user.id, (prompt, reference) => authorizeGeneration(user, prompt, reference));
+      const cost = portraitUnlockCost(process.env);
+      await store.unlockPreview(body.scene, user.id, (prompt, reference) => authorizeGeneration(user, prompt, reference, cost), cost);
       return json({ scene: body.scene });
     }
+    if (request.nextUrl.searchParams.get('action') === 'unlock-selected') {
+      const cost = portraitUnlockCost(process.env);
+      if (cost !== 5) throw new PortraitError('selection', 400);
+      const user = await generationUser();
+      const body = await bodyRequest.json().catch(() => null);
+      const requested: unknown = body?.scenes;
+      if (!Array.isArray(requested) || requested.length < 1 || requested.length > 2 ||
+          !requested.every(isScene) || new Set(requested).size !== requested.length) throw new PortraitError('selection', 400);
+      const [available, alreadyPaid] = await Promise.all([store.gallery(), portraitPurchases(store)]);
+      if (requested.some(scene => !available.includes(scene))) throw new PortraitError('selection', 400);
+      const remaining = requested.filter(scene => !alreadyPaid.includes(scene));
+      const balance = Number(await generationBalance(user));
+      if (balance < remaining.length * cost) {
+        return json({ error: 'creditsRequired', balance }, 402);
+      }
+      // Each original retains its own task reference and idempotent debit.
+      // If processing is interrupted, a new request skips already purchased originals.
+      for (const scene of remaining) {
+        await store.unlockPreview(scene, user.id, (prompt, reference) => authorizeGeneration(user, prompt, reference, cost), cost);
+      }
+      return json({ paid: requested });
+    }
     if (request.nextUrl.searchParams.get('action') === 'checkout') {
+      if (portraitUnlockCost(process.env) === 5) throw new PortraitError('selection', 400);
       if (generationCreditsEnabled()) await generationUser();
       const body = await bodyRequest.json().catch(() => null);
       const scenes: unknown = body?.scenes;

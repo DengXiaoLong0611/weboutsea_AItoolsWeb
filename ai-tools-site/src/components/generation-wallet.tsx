@@ -4,10 +4,12 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { accountLanguage, accountRoute, accountText } from '@/lib/account-language';
 import { checkoutFailure, type CheckoutFailure } from '@/lib/creem/checkout-feedback';
+type Pack = { credits: 5 | 10; cents: number };
+
 import { PaymentMethods } from './payment-methods';
 import './generation-wallet.css';
 
-type Wallet = { enabled: boolean; signedIn?: boolean; balance?: string };
+type Wallet = { enabled: boolean; signedIn?: boolean; balance?: string; packs?: Pack[] };
 
 function useGenerationWallet(generating: boolean) {
   const [wallet, setWallet] = useState<Wallet>();
@@ -65,8 +67,8 @@ export function GenerationWallet({ locale, language = locale, generating }: { lo
     {error && <p className="generation-wallet-error">{t('Credits are temporarily unavailable. Please try again.', '点数服务暂不可用，请稍后重试。', 'Los créditos no están disponibles temporalmente. Inténtalo de nuevo.', 'Les crédits sont temporairement indisponibles. Réessayez.')}</p>}
     {wallet?.enabled && (wallet.signedIn ? <>
       <div className="generation-wallet-summary"><strong>{t(`${wallet.balance} credits remaining`, `剩余 ${wallet.balance} 点`, `${wallet.balance} créditos restantes`, `${wallet.balance} crédits restants`)}</strong>
-      <small>{t('1 credit per generation', '每次生成扣 1 点', '1 crédito por generación', '1 crédit par génération')}</small></div>
-      <GenerationCreditCheckoutButton language={lang} disabled={generating} />
+      {wallet.packs?.length ? null : <small>{t('1 credit per generation', '每次生成扣 1 点', '1 crédito por generación', '1 crédit par génération')}</small>}</div>
+      <GenerationCreditCheckoutButton language={lang} disabled={generating} packs={wallet.packs} />
     </> : <a href={accountRoute('/auth/login', lang, destination)}>
       {t('Sign in to buy generation credits', '登录后购买生成点数', 'Inicia sesión para comprar créditos', 'Connectez-vous pour acheter des crédits')}
     </a>)}
@@ -74,14 +76,14 @@ export function GenerationWallet({ locale, language = locale, generating }: { lo
 }
 
 
-export function GenerationCreditCheckoutButton({ language, disabled = false, resumeAtResults = false }: { language: string; disabled?: boolean; resumeAtResults?: boolean }) {
+export function GenerationCreditCheckoutButton({ language, disabled = false, resumeAtResults = false, packs = [] }: { language: string; disabled?: boolean; resumeAtResults?: boolean; packs?: Pack[] }) {
   const [pending, setPending] = useState(false);
   const [checkoutError, setCheckoutError] = useState<CheckoutFailure>();
   const [loginRequired, setLoginRequired] = useState(false);
   const lang = accountLanguage(language);
   const t = accountText(lang);
 
-  async function buy() {
+  async function buy(pack?: number) {
     setPending(true);
     setCheckoutError(undefined);
     setLoginRequired(false);
@@ -89,7 +91,7 @@ export function GenerationCreditCheckoutButton({ language, disabled = false, res
     try {
       const response = await fetch('/api/generation-credits', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ locale: lang, tool: 'pet-portrait', resumeAtResults }),
+        body: JSON.stringify({ locale: lang, tool: 'pet-portrait', resumeAtResults, pack }),
         signal: AbortSignal.timeout(20_000),
       });
       responseStatus = response.status;
@@ -117,10 +119,16 @@ export function GenerationCreditCheckoutButton({ language, disabled = false, res
     connection: t('The connection was interrupted or timed out before checkout opened. Check your connection and try again.', '打开结账前连接中断或超时，请检查网络后重试。', 'La conexión se ha interrumpido o ha caducado antes de abrir el pago. Comprueba tu conexión e inténtalo de nuevo.', 'La connexion a été interrompue ou a expiré avant l’ouverture du paiement. Vérifiez votre connexion et réessayez.'),
   };
   return <div className="generation-checkout">
-    <button type="button" className="portrait-button" aria-busy={pending} disabled={pending || disabled} onClick={() => void buy()}>
+    {packs.length ? packs.map(pack => <button key={pack.credits} type="button" className="portrait-button" aria-busy={pending}
+      disabled={pending || disabled} onClick={() => void buy(pack.credits)}>
+      {pending ? t('Opening checkout…', '正在打开结账…', 'Abriendo el pago…', 'Ouverture du paiement…')
+        : t(`Buy ${pack.credits} credits · US$${pack.cents / 100}`, `购买 ${pack.credits} 点 · US$${pack.cents / 100}`,
+          `Comprar ${pack.credits} créditos · US$${pack.cents / 100}`, `Acheter ${pack.credits} crédits · US$${pack.cents / 100}`)}
+    </button>) : <button type="button" className="portrait-button" aria-busy={pending} disabled={pending || disabled} onClick={() => void buy()}>
         {pending && <span className="checkout-spinner" aria-hidden="true" />}
         {pending ? t('Opening checkout…', '正在打开结账…', 'Abriendo el pago…', 'Ouverture du paiement…') : t('Buy generation credits', '购买生成点数', 'Comprar créditos', 'Acheter des crédits')}
-      </button>
+      </button>}
+    {packs.length > 0 && <p>{t('One-time payment. Tax may apply. Unused credits stay in your account.', '一次性付款，结账可能另计税；剩余点数保留在账号中。', 'Pago único. Pueden aplicarse impuestos. Conservas los créditos sobrantes.', 'Paiement unique. Des taxes peuvent s’appliquer. Les crédits restants sont conservés.')}</p>}
     {checkoutError && <p role="alert" className="generation-wallet-error">{errors[checkoutError]} {loginRequired && <Link href={accountRoute('/auth/login', lang, accountRoute('/account', lang))}>{t('Sign in', '重新登录', 'Iniciar sesión', 'Se connecter')}</Link>}</p>}
     <PaymentMethods language={lang} />
   </div>;

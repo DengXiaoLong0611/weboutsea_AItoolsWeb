@@ -152,13 +152,17 @@ let resultUrl;
 let downloadFallback = false;
 let checkingAllowance;
 const buyCredits = purchase.querySelector('button');
-buyCredits?.addEventListener('click', async () => {
-  buyCredits.disabled = true;
+function disablePackButtons(disabled) {
+  purchase.querySelectorAll('button').forEach(button => { button.disabled = disabled; });
+}
+
+async function openCreditCheckout(pack) {
+  disablePackButtons(true);
   allowanceText.textContent = en ? 'Opening checkout…' : '正在打开结账…';
   try {
     const response = await fetch('/api/generation-credits', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ locale, tool: 'hand-drawn-photo' }),
+      body: JSON.stringify({ locale, tool: 'hand-drawn-photo', pack }),
       signal: AbortSignal.timeout(20_000),
     });
     if (!response.ok) {
@@ -167,16 +171,33 @@ buyCredits?.addEventListener('click', async () => {
         : response.status === 403
           ? (en ? 'Checkout failed the security check. Reload this page and try again.' : '结账未通过安全校验，请刷新当前页面后重试。')
           : (en ? 'Checkout is temporarily unavailable. Try again later; no card payment was attempted on this page.' : '结账服务暂不可用，请稍后再试；当前页面尚未发起银行卡扣款。');
-      buyCredits.disabled = false;
+      disablePackButtons(false);
       return;
     }
     const { url } = await response.json();
     globalThis.location.assign(url);
   } catch {
     allowanceText.textContent = en ? 'Could not open checkout. Check your connection and try again.' : '无法打开结账，请检查网络后重试。';
-    buyCredits.disabled = false;
+    disablePackButtons(false);
   }
-});
+}
+buyCredits?.addEventListener('click', () => void openCreditCheckout());
+
+function renderCreditPacks(packs) {
+  const options = Array.isArray(packs) ? packs.filter(pack =>
+    (pack.credits === 5 || pack.credits === 10) && pack.cents === pack.credits * 100) : [];
+  purchase.querySelectorAll('[data-credit-pack]').forEach(button => button.remove());
+  if (buyCredits) buyCredits.hidden = options.length > 0;
+  for (const pack of options) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = buyCredits?.className ?? '';
+    button.dataset.creditPack = String(pack.credits);
+    button.textContent = en ? `Buy ${pack.credits} credits · US$${pack.cents / 100}` : `购买 ${pack.credits} 点 · US$${pack.cents / 100}`;
+    button.addEventListener('click', () => void openCreditCheckout(pack.credits));
+    purchase.appendChild(button);
+  }
+}
 
 function refreshAllowance() {
   // Share an in-flight check so two tabs of UI events do not mint two cookies.
@@ -200,6 +221,7 @@ function refreshAllowance() {
             : '通过 Creem 安全结账 · 信用卡 / 借记卡 · Apple Pay · Google Pay · 支付宝。可用方式取决于所在地区、账单地址及设备。银联支持尚未确认；银行卡是否可用以结账及发卡行验证结果为准。若已扣款但点数未到账，请先联系客服，再决定是否重新支付。';
           purchase.appendChild(methods);
         }
+        if (info.signedIn && document.createElement) renderCreditPacks(info.packs);
         if (buyCredits) {
           buyCredits.disabled = false;
           buyCredits.textContent = en ? 'Buy generation credits' : '购买生成点数';
