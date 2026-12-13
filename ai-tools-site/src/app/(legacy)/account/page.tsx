@@ -59,10 +59,10 @@ async function AccountContent({ searchParams }: { searchParams: Promise<{ error?
         {query.error && <p role="alert">{t('Could not sign out. Please try again.', '退出未成功，请重试。', 'No se pudo cerrar la sesión. Inténtalo de nuevo.', 'Impossible de vous déconnecter. Réessayez.')}</p>}
       </section>
       <section className="account-card">
-        <h2>{t('Generation credits', '生成点数', 'Créditos de generación', 'Crédits de génération')}</h2>
+        <h2>{t('Portrait packages', '原片套餐', 'Paquetes de retratos', 'Formules de portraits')}</h2>
         {generationCreditsEnabled()
           ? <GenerationWallet locale={locale} generating={false} />
-          : <p>{t('Credit purchases are not available yet.', '点数购买尚未开放。', 'La compra de créditos aún no está disponible.', 'L’achat de crédits n’est pas encore disponible.')}</p>}
+          : <p>{t('Portrait purchases are not available yet.', '套餐购买尚未开放。', 'La compra de paquetes aún no está disponible.', 'L’achat de formules n’est pas encore disponible.')}</p>}
         <Link className="account-back" href={studio}>{t('Open portrait studio', '去生成肖像', 'Abrir el estudio de retratos', 'Ouvrir le studio de portraits')} ↗</Link>
       </section>
       <section className="account-card">
@@ -73,6 +73,7 @@ async function AccountContent({ searchParams }: { searchParams: Promise<{ error?
             <span>{formatDate.format(new Date(payment.created_at))}</span>
             <span>{new Intl.NumberFormat(locale, { style: 'currency', currency: payment.currency }).format(payment.amount_paid / 100)}</span>
             <span>{payment.status === 'paid' ? t('Paid', '已付款', 'Pagado', 'Payé') : payment.status === 'refunded' ? t('Refunded', '已退款', 'Reembolsado', 'Remboursé') : payment.status}</span>
+            {payment.status === 'paid' && <a href={`mailto:support@pet-with-me.com?subject=${encodeURIComponent('Portrait redo · ' + payment.id)}&body=${encodeURIComponent(t('Please describe the portrait and the change you would like. Do not include payment card details.', '请描述需要重做的合照和希望调整的地方，请勿提供银行卡信息。','Describe el retrato y el cambio sin datos de tarjeta.', 'Décrivez le portrait et le changement sans coordonnées bancaires.'))}`}>{t('Request a redo','申请重做','Solicitar retoque','Demander une retouche')}</a>}
           </li>)}</ul>}
       </section>
       <section className="account-card">

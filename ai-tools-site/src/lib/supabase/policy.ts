@@ -2,6 +2,8 @@ export function confirmationDestination(type: string | null): string | null {
   return type === "signup" ? "/" : type === "recovery" ? "/auth/update-password" : null;
 }
 export function authDestination(value: unknown) {
+  if (typeof value === "string" &&
+      /^\/(?:zh|en)\/tools\/pet-portrait(?:\?lang=(?:es|fr))?#(?:portrait-results|package-(?:single|favorite|keepsake))$/.test(value)) return value;
   if (typeof value === "string" && /^\/account\?lang=(en|zh|es|fr)$/.test(value)) return value;
   if (typeof value === "string" && /^\/en\/tools\/pet-portrait(?:\/photos)?\?lang=(es|fr)$/.test(value)) return value;
   switch (value) {

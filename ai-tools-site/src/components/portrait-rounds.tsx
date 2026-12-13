@@ -14,7 +14,7 @@ export default function PortraitRounds({locale,ready,complete,busy,creditMode=fa
  }catch{if(active)setError(zh?'相册历史暂时无法读取，请稍后刷新。':'Gallery history is temporarily unavailable.');}})();return()=>{active=false;};},[ready,zh,creditMode]);
  async function run(body:Record<string,unknown>){if(working||busy)return;setWorking(true);setError('');try{const result=await action(body);if(result.url)location.assign(result.url);else location.reload();}catch(cause){
  const message=cause instanceof Error?cause.message:'';
- setError(message==='creditsRequired'?(zh?'生成点数不足，请从上方购买点数。':'Buy generation credits above to continue.')
+ setError(message==='creditsRequired'?(zh?'请先选择原片套餐。':'Choose a portrait package to continue.')
  :message==='creditsLogin'?(zh?'请先登录账户。':'Sign in to continue.')
  :message==='paymentRequired'?(zh?'本轮额度已用完，请先购买新一轮额度。':'Please buy a new batch before generating again.')
  :(zh?'操作未完成，请稍后重试。':'Could not complete this action. Please try later.'));setWorking(false);}}

@@ -1,3 +1,4 @@
+import { isPlan } from '@/lib/creem/offer';
 import { GenerationCreditsError, generationBalance, generationCheckout, generationCreditsEnabled, generationUser } from '@/lib/creem/generation-credits';
 import { accountLanguage } from '@/lib/account-language';
 
@@ -28,10 +29,12 @@ export async function POST(request: Request) {
     const language = accountLanguage(body?.locale);
     const locale = language === 'zh' ? 'zh' : 'en';
     const tool = body?.tool === 'hand-drawn-photo' ? 'hand-drawn-photo' : 'pet-portrait';
+    const plan = tool === 'hand-drawn-photo' && body.plan === undefined ? 'single' : body.plan;
+    if (!isPlan(plan) || (tool === 'hand-drawn-photo' && plan !== 'single')) return json({ error: 'invalidPlan' }, 400);
     const successUrl = new URL(`/${locale}/tools/${tool}`, origin);
     successUrl.searchParams.set('purchase', 'generation-credits');
     if (tool === 'pet-portrait' && body?.resumeAtResults === true) successUrl.hash = 'portrait-results';
     if (language === 'es' || language === 'fr') successUrl.searchParams.set('lang', language);
-    return json({ url: await generationCheckout(user, successUrl.href) });
+    return json({ url: await generationCheckout(user, successUrl.href, plan, tool) });
   } catch (error) { return failure(error); }
 }

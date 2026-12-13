@@ -9,8 +9,8 @@ import { restorePortraitDraft } from '@/lib/pet-portrait/workflow';
 import { isPortraitHeic, portraitPhotoAccept, portraitUploadLimits, validatePortraitPhoto } from '@/lib/pet-portrait/upload';
 import './pet-portrait.css';
 import PortraitRounds from './portrait-rounds';
-import { GenerationCreditCheckoutButton, GenerationWallet, WalletAccountLink } from './generation-wallet';
-import { PortraitPrice } from './portrait-price';
+import { GenerationWallet, WalletAccountLink } from './generation-wallet';
+import { PortraitPlans, PortraitPrice } from './portrait-price';
 import portraitHelp from './portrait-help';
 import { SupportContacts } from './support-contacts';
 
@@ -518,15 +518,15 @@ export default function PetPortrait({ locale, mode = 'main', home = false }: { l
     : undefined;
   const freeMessage = language === 'zh' ? '本相册可免费生成最多三张带水印预览。' : language === 'es' ? 'Hasta tres vistas previas gratuitas con marca de agua.' : language === 'fr' ? 'Jusqu’à trois aperçus gratuits avec filigrane.' : 'Up to three free watermarked previews per gallery.';
   const creditErrors: Record<string, string> = language === 'zh' ? {
-    creditsLogin: '请先登录，再使用生成点数。', creditsRequired: '生成点数不足，请先购买点数。',
-    creditsUnavailable: '点数服务暂不可用。', moderationBlocked: '本次请求未通过内容审核。',
-    moderationUnavailable: '内容审核暂不可用。', creditReversalPending: '退还点数待核实，请联系支持。',
-    generationFailed: '生成失败，点数已退回。',
+    creditsLogin: '请登录后选择原片。', creditsRequired: '请先选择原片套餐。',
+    creditsUnavailable: '套餐暂不可用。', moderationBlocked: '本次请求未通过内容审核。',
+    moderationUnavailable: '内容审核暂不可用。', creditReversalPending: '退还名额待核实，请联系支持。',
+    generationFailed: '生成失败，名额已退回。',
   } : {
-    creditsLogin: 'Sign in to use generation credits.', creditsRequired: 'Please buy credits before generating.',
-    creditsUnavailable: 'Credits are temporarily unavailable.', moderationBlocked: 'This request did not pass content moderation.',
-    moderationUnavailable: 'Content moderation is temporarily unavailable.', creditReversalPending: 'The credit reversal is pending. Please contact support.',
-    generationFailed: 'Generation failed and the credit was returned.',
+    creditsLogin: 'Sign in to select your originals.', creditsRequired: 'Choose a package to unlock this portrait.',
+    creditsUnavailable: 'Packages are temporarily unavailable.', moderationBlocked: 'This request did not pass content moderation.',
+    moderationUnavailable: 'Content moderation is temporarily unavailable.', creditReversalPending: 'The restoration of your portrait allowance is pending. Please contact support.',
+    generationFailed: 'Generation failed and your portrait allowance was restored.',
   };
   const translatedError = creditErrors[error] ?? (Object.hasOwn(t, error) ? t[error as keyof typeof t] : undefined);
   const trialError = error === 'trialBusy' || error === 'trialUnavailable' ? studio[error] : undefined;
@@ -597,7 +597,7 @@ export default function PetPortrait({ locale, mode = 'main', home = false }: { l
       ? { zh: ['选择风格', '上传照片并生成肖像', '在私人相册查看作品'], en: ['Choose a look', 'Add photos and create a portrait', 'View it in your private gallery'], es: ['Elige un estilo', 'Sube tus fotos y genera un retrato', 'Consulta tu galería privada'], fr: ['Choisissez un style', 'Ajoutez vos photos et créez un portrait', 'Retrouvez-le dans votre galerie privée'] }[language]
       : gallery ? t.steps : []).map(step => <li key={step}>{step}</li>)}</ol></section>}
     <section className="portrait-studio" id="studio">
-      {gallery?.signedIn && !needsCredits && <GenerationWallet locale={locale} language={language} generating={processing || !!unlocking} />}
+
       {trialUsed && !gallery?.scenes.length && !processing && <p role="status">{language === 'zh' ? '本相册的免费预览额度已用完。' : 'This gallery has used its free previews.'}</p>}
       {(!gallery || (gallery.scenes.length < previewLimit && !trialUsed)) && !confirming && <form onSubmit={continueToConfirm}>
         <h2>{t.form}</h2>
@@ -708,7 +708,7 @@ export default function PetPortrait({ locale, mode = 'main', home = false }: { l
       {jobs.some(job => job.status === 'failed' && portraitFailure(job) === 'reviewRequired') && !processing && <p role="status">{t.reviewRequired}</p>}
       {needsCredits ? <div className="generation-wallet portrait-credit-recovery" ref={creditRecovery} tabIndex={-1}>
         <p role="alert" className="generation-wallet-error">{message}</p>
-        <GenerationCreditCheckoutButton language={language} resumeAtResults />
+        <a href="#portrait-plans" className="portrait-button">{{zh:'选择套餐',en:'Choose a package',fr:'Choisir une formule',es:'Elegir paquete'}[language]}</a>
       </div> : error && <p role="alert" className="portrait-error">{message}</p>}
       {failedJobId && !processing && !!gallery?.scenes.length && <p role="status">
         {{ zh: '已生成的预览仍在相册中。重试只会处理失败的那一张。', en: 'Your existing previews are saved. Retry only processes the failed image.',
@@ -736,7 +736,7 @@ export default function PetPortrait({ locale, mode = 'main', home = false }: { l
                     onClick={() => void unlock(scene)}>{unlocking === scene ? resultCopy.unlocking : resultCopy.unlock}</button>}
               {unlockIssue?.scene === scene && <div className="portrait-unlock-feedback">
                 <p role="alert">{creditErrors[unlockIssue.reason] ?? resultCopy.unlockError}</p>
-                {unlockIssue.reason === 'creditsRequired' && <GenerationCreditCheckoutButton language={language} resumeAtResults />}
+                {unlockIssue.reason === 'creditsRequired' && <a href="#portrait-plans" className="portrait-button">{{zh:'选择套餐',en:'Choose a package',fr:'Choisir une formule',es:'Elegir paquete'}[language]}</a>}
               </div>}
             </div> : <label><input type="checkbox" checked={selected.includes(scene)} onChange={() => toggle(scene)} /> {t.keep}</label>
               : <><span>{t.paid}</span><a href={imageUrl('download', scene)}>{t.download}</a><button type="button" onClick={() => open(scene, true)}>{t.print}</button><Link href={`/${locale}/tools/hand-drawn-photo/?portrait=${scene}`}>{language === 'zh' ? '做成手绘' : 'Make an illustration'}</Link><Link href={`/${locale}/tools/pet-photo/?portrait=${scene}`}>{language === 'zh' ? '制作相框 / PDF' : 'Create a frame / PDF'}</Link></>}
@@ -753,6 +753,9 @@ export default function PetPortrait({ locale, mode = 'main', home = false }: { l
         </div>}
       </div>}
     </section>
+    {gallery?.creditMode && (gallery.signedIn
+      ? <GenerationWallet locale={locale} language={language} generating={processing || !!unlocking} />
+      : <PortraitPlans language={language} />)}
     <PortraitRounds locale={locale} ready={!!gallery && !guest} complete={(gallery?.scenes.length ?? 0) >= previewLimit} busy={processing || checkoutBusy} creditMode={gallery?.creditMode} />
     <section className="portrait-keepsakes"><h2>{language === 'zh' ? '把陪伴继续珍藏' : 'Make a little more of the moment'}</h2><p>{language === 'zh' ? '购买的合照可以继续做手绘或相框；也可以直接上传自己的照片，独立使用这些服务。' : 'Use your purchased portrait, or upload your own photo to either service.'}</p>
       <div className="portrait-order-buttons"><Link className="portrait-button secondary" href={`/${locale}/tools/hand-drawn-photo/`}>{language === 'zh' ? '宠物 AI 手绘' : 'AI hand-drawn artwork'}</Link><Link className="portrait-button secondary" href={`/${locale}/tools/pet-photo/`}>{language === 'zh' ? '相框与相册 / PDF' : 'Frames & albums / PDF'}</Link></div>

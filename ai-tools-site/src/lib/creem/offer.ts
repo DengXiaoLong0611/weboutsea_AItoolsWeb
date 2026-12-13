@@ -13,3 +13,30 @@ export function packOffer(value: unknown, id: string, test: boolean) {
   const credits = typeof amount === 'string' && /^[1-9]\d{0,7}$/.test(amount) ? Number(amount) : undefined;
   return { ...(credits ? { credits } : {}), name: p.name.trim().slice(0, 100), cents: p.price, currency: p.currency };
 }
+
+export const portraitPlans = {
+  single: { photos: 1, cents: 999, redos: 1 },
+  favorite: { photos: 3, cents: 1999, redos: 2 },
+  keepsake: { photos: 6, cents: 2999, redos: 3 },
+} as const;
+export type Plan = keyof typeof portraitPlans;
+export const planKeys = Object.keys(portraitPlans) as Plan[];
+
+export function isPlan(value: unknown): value is Plan {
+  return typeof value === 'string' && Object.hasOwn(portraitPlans, value);
+}
+
+export function planProducts(env: Record<string, string | undefined>) {
+  return {
+    single: env.CREEM_GENERATION_PRODUCT_ID?.trim(),
+    favorite: env.CREEM_FAVORITE_PRODUCT_ID?.trim(),
+    keepsake: env.CREEM_KEEPSAKE_PRODUCT_ID?.trim(),
+  };
+}
+
+export function verifiedPlan(key: Plan, product: unknown, id: string, test: boolean) {
+  const quote = packOffer(product, id, test);
+  const expected = portraitPlans[key];
+  return quote?.currency === 'USD' && quote.cents === expected.cents &&
+    quote.credits === expected.photos && !((product as {usage_prices?: unknown[]}).usage_prices?.length);
+}

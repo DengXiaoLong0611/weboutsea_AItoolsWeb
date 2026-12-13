@@ -1,5 +1,5 @@
 import 'server-only';
-import { packOffer } from './offer';
+import { planProducts, verifiedPlan, type Plan } from './offer';
 import { createClient, type User } from '@supabase/supabase-js';
 import { supabaseServer } from '../supabase/server';
 import { supabaseFetch } from '../supabase/transport';
@@ -120,12 +120,13 @@ export async function generationPayments(user: User) {
     Number.isSafeInteger(item.amount_paid) && /^[A-Z]{3}$/.test(item.currency)).slice(0, 10);
 }
 
-export async function generationCheckout(user: User, successUrl: string) {
-  const { product } = config();
+export async function generationCheckout(user: User, successUrl: string, plan: Plan, tool: string) {
+  const product = await verifiedProduct(plan);
+  if (!product) throw new GenerationCreditsError('creditsUnavailable', 503);
   const customer = await customerFor(user, true);
   const result = await request<{ checkout_url: string }>('checkouts', {
     product_id: product, customer: { id: customer }, success_url: successUrl,
-    metadata: { referenceId: user.id, product: 'generation-credits' },
+    metadata: { referenceId: user.id, product: 'generation-credits', plan, tool },
   });
   const url = new URL(result?.checkout_url ?? '');
   if (url.protocol !== 'https:' || url.username || url.password ||
@@ -157,8 +158,12 @@ export async function reverseGeneration(walletId: string, transactionId: string)
   await request(`customer-credits/accounts/${walletId}/reverse`, { transaction_id: transactionId });
 }
 
-export async function generationOffer() {
-  const { product, mode } = config();
-  if (!product) return null;
-  return packOffer(await request('products/' + product), product, mode === 'test');
+export async function verifiedProduct(plan: Plan) {
+  const { mode } = config();
+  const products = planProducts(process.env);
+  const id = products[plan];
+  if (!id || !/^prod_[A-Za-z0-9]+$/.test(id) ||
+      Object.values(products).filter(value => value === id).length !== 1) return null;
+  const product = await request('products/' + id);
+  return verifiedPlan(plan, product, id, mode === 'test') ? id : null;
 }

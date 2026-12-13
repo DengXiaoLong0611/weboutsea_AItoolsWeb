@@ -163,7 +163,7 @@ buyCredits?.addEventListener('click', async () => {
     });
     if (!response.ok) {
       allowanceText.textContent = response.status === 401
-        ? (en ? 'Your session has expired. Sign in again before buying credits.' : '登录已过期，请重新登录后购买点数。')
+        ? (en ? 'Your session has expired. Sign in again before purchasing.' : '登录已过期，请重新登录后购买套餐。')
         : response.status === 403
           ? (en ? 'Checkout failed the security check. Reload this page and try again.' : '结账未通过安全校验，请刷新当前页面后重试。')
           : (en ? 'Checkout is temporarily unavailable. Try again later; no card payment was attempted on this page.' : '结账服务暂不可用，请稍后再试；当前页面尚未发起银行卡扣款。');
@@ -196,16 +196,16 @@ function refreshAllowance() {
           const methods = document.createElement('aside');
           methods.className = 'drawing-payment-methods';
           methods.textContent = en
-            ? 'Secure checkout with Creem · Credit / debit card · Apple Pay · Google Pay · Alipay. Available methods depend on your location, billing address and device. UnionPay acceptance is not confirmed. Card acceptance is subject to checkout and your bank’s approval. If charged without receiving credits, contact support before paying again.'
-            : '通过 Creem 安全结账 · 信用卡 / 借记卡 · Apple Pay · Google Pay · 支付宝。可用方式取决于所在地区、账单地址及设备。银联支持尚未确认；银行卡是否可用以结账及发卡行验证结果为准。若已扣款但点数未到账，请先联系客服，再决定是否重新支付。';
+            ? 'Secure checkout with Creem · Credit / debit card · Apple Pay · Google Pay · Alipay. Available methods depend on your location, billing address and device. UnionPay acceptance is not confirmed. Card acceptance is subject to checkout and your bank’s approval. If charged without receiving your package, contact support before paying again.'
+            : '通过 Creem 安全结账 · 信用卡 / 借记卡 · Apple Pay · Google Pay · 支付宝。可用方式取决于所在地区、账单地址及设备。银联支持尚未确认；银行卡是否可用以结账及发卡行验证结果为准。若已扣款但套餐未到账，请先联系客服，再决定是否重新支付。';
           purchase.appendChild(methods);
         }
         if (buyCredits) {
           buyCredits.disabled = false;
-          buyCredits.textContent = en ? 'Buy generation credits' : '购买生成点数';
+          buyCredits.textContent = en ? 'Buy one illustration · $9.99 USD' : '购买一次手绘 · US$9.99';
         }
         allowanceText.textContent = info.signedIn
-          ? (en ? `${info.paidRemaining} credits · 1 per generation` : `剩余 ${info.paidRemaining} 点 · 每次生成扣 1 点`)
+          ? (en ? `${info.paidRemaining} images left · shared with portraits` : `剩余 ${info.paidRemaining} 张 · 与合照共用名额`)
           : info.freeRemaining > 0
             ? (en ? '1 free generation available. No sign-in required.' : '剩余 1 次免费试用，无需登录。')
             : (en ? 'Free trial used. Sign in to continue.' : '免费试用已用完，请登录后继续。');
@@ -264,7 +264,7 @@ form.addEventListener('submit', async event => {
     if (info.busy) throw new Error(en ? 'An image is already being generated. Please wait for it to finish.' : '已有图片正在生成，请等待完成。');
     if (info.freeRemaining + info.paidRemaining === 0) {
       status.textContent = info.wallet && info.signedIn
-        ? (en ? 'Buy credits to generate an image.' : '请先购买点数。')
+        ? (en ? 'Choose a package to generate an image.' : '请先选择套餐。')
         : allowanceText.textContent;
       return;
     }
