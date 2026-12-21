@@ -16,7 +16,7 @@ function action(signupResult, { env = {}, oauth } = {}) {
   } };
   vm.runInNewContext(source, context);
   const form = new FormData();
-  form.set('email', 'test@example.com'); form.set('password', 'abcdef'); form.set('confirmPassword', 'abcdef');
+  form.set('email', 'test@example.com'); form.set('password', 'abcdef');
   return {
     run: (mode = 'signup') => context.exports.authenticate(mode, {}, form),
     google(next) { form.set('next', next); return context.exports.signInWithGoogle(form); },

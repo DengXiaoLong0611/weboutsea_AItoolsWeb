@@ -1,6 +1,11 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { isLocale } from '@/lib/i18n';
+import { JsonLd } from '@/components/json-ld';
+import { TrackedLink } from '@/components/tracked-link';
+import { buildLandingPageSchemas } from '@/lib/seo-schema';
 import styles from './gift.module.css';
 
 type Props = { params: Promise<{ locale: string }> };
@@ -28,18 +33,43 @@ const copy = {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
-  const t = locale === 'zh' ? copy.zh : copy.en;
-  return { title: t.title, description: t.description };
+  if (!isLocale(locale)) notFound();
+  const t = copy[locale];
+  const title = `${t.title} · Pet With Me`;
+  const url = `/${locale}/gift`;
+  const images = [{ url: '/tools/pet-portrait/guide-result.webp', alt: t.result }];
+  return {
+    title,
+    description: t.description,
+    openGraph: { title, description: t.description, url, siteName: 'Pet With Me', images, type: 'website' },
+    twitter: { card: 'summary_large_image', title, description: t.description, images },
+    alternates: {
+      canonical: url,
+      languages: { en: '/en/gift', 'zh-CN': '/zh/gift', 'x-default': '/en/gift' },
+    },
+  };
 }
 
 export default async function GiftPage({ params }: Props) {
-  const { locale: routeLocale } = await params;
-  const locale = routeLocale === 'zh' ? 'zh' : 'en';
+  const { locale } = await params;
+  if (!isLocale(locale)) notFound();
   const t = copy[locale];
   const assets = '/tools/pet-portrait';
 
+  const schemas = buildLandingPageSchemas({
+    locale,
+    path: `/${locale}/gift`,
+    name: t.title,
+    description: t.description,
+    breadcrumbs: [
+      { name: 'Pet With Me', path: `/${locale}` },
+      { name: locale === 'zh' ? '送爸妈的宠物合照礼物' : 'Portrait Gift', path: `/${locale}/gift` },
+    ],
+  });
+
   return (
     <main className={styles.page}>
+      <JsonLd data={schemas} />
       <header className={styles.header}>
         <Link href={`/${locale}`}>Pet With Me</Link>
         <Link href={locale === 'zh' ? '/en/gift' : '/zh/gift'} lang={locale === 'zh' ? 'en' : 'zh'}>
@@ -50,9 +80,14 @@ export default async function GiftPage({ params }: Props) {
         <section className={styles.intro}>
           <h1>{t.title}</h1>
           <p>{t.description}</p>
-          <Link className={styles.action} href={`/${locale}/tools/pet-portrait/photos?look=studio&utm_content=portrait-gift`}>
+          <TrackedLink
+            className={styles.action}
+            href={`/${locale}/tools/pet-portrait/photos?look=studio&from=gift`}
+            eventName="click_create"
+            eventParams={{ locale, surface: 'gift', from: 'gift' }}
+          >
             {t.action} <span aria-hidden="true">↗</span>
-          </Link>
+          </TrackedLink>
           <p className={styles.detail}>{t.detail}</p>
         </section>
         <figure className={styles.example}>

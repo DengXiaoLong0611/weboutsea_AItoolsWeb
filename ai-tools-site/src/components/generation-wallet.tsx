@@ -1,48 +1,42 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { accountLanguage, accountRoute, accountText } from '@/lib/account-language';
 import { checkoutFailure, walletRefreshDelays, type CheckoutFailure } from '@/lib/creem/checkout-feedback';
-import type { Plan } from '@/lib/creem/offer';
+import { portraitPlans, type Plan } from '@/lib/creem/offer';
+import { createWalletStore, type WalletSnapshot } from '@/lib/creem/wallet-store';
+import { trackEvent } from '@/lib/analytics/events';
 import { PortraitPlans } from './portrait-price';
 import { PaymentMethods } from './payment-methods';
 import './generation-wallet.css';
 
-type Wallet = { enabled: boolean; signedIn?: boolean; balance?: string };
+const serverSnapshot: WalletSnapshot = { error: false };
+const walletStore = createWalletStore(async () => {
+  const response = await fetch('/api/generation-credits', { cache: 'no-store' });
+  if (!response.ok) throw new Error('Wallet unavailable');
+  return response.json();
+});
+
+let focusRefCount = 0;
+function handleWindowFocus() {
+  void walletStore.refresh();
+}
 
 function useGenerationWallet(generating: boolean) {
-  const [wallet, setWallet] = useState<Wallet>();
-  const [error, setError] = useState(false);
+  const snapshot = useSyncExternalStore(walletStore.subscribe, walletStore.getSnapshot, () => serverSnapshot);
   useEffect(() => {
-    let controller: AbortController | undefined;
-    function refresh() {
-      controller?.abort();
-      const current = new AbortController();
-      controller = current;
-      fetch('/api/generation-credits', { cache: 'no-store', signal: current.signal })
-        .then(async response => {
-          if (!response.ok) throw new Error('Wallet unavailable');
-          const result = await response.json();
-          if (!current.signal.aborted) {
-            setWallet(result);
-            setError(false);
-          }
-        }).catch(() => { if (!current.signal.aborted) setError(true); })
-        .finally(() => { if (controller === current) controller = undefined; });
-    }
-    refresh();
+    void walletStore.refresh(generating);
     const timers = walletRefreshDelays(window.location.search).map(delay =>
-      window.setTimeout(() => { if (!controller) refresh(); }, delay)
+      window.setTimeout(() => { void walletStore.refresh(); }, delay)
     );
-    window.addEventListener('focus', refresh);
+    if (focusRefCount++ === 0) window.addEventListener('focus', handleWindowFocus);
     return () => {
-      controller?.abort();
       timers.forEach(timer => window.clearTimeout(timer));
-      window.removeEventListener('focus', refresh);
+      if (--focusRefCount === 0) window.removeEventListener('focus', handleWindowFocus);
     };
   }, [generating]);
-  return { wallet, error };
+  return snapshot;
 }
 
 export function WalletAccountLink({ locale, language = locale, generating = false, signedIn = false, showLogin = false }: {
@@ -96,6 +90,13 @@ export function GenerationCreditCheckoutButton({ language, disabled = false, res
 
   async function buy(plan: Plan) {
     if (pending || disabled) return;
+    trackEvent('begin_checkout', {
+      language: lang,
+      plan,
+      value: portraitPlans[plan].cents / 100,
+      currency: 'USD',
+      count: portraitPlans[plan].photos,
+    });
     setPending(plan);
     setCheckoutError(undefined);
     setLoginRequired(false);

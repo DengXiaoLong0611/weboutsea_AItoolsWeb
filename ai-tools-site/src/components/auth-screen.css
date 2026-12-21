@@ -66,7 +66,34 @@
   font: inherit;
 }
 
-.account-form button {
+.account-password-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.account-password-field input:not([type="hidden"]) {
+  padding-right: 4.75rem;
+}
+
+.account-password-toggle {
+  position: absolute;
+  right: .35rem;
+  min-height: 2.1rem;
+  padding: 0 .65rem;
+  border: 0;
+  border-radius: .45rem;
+  background: transparent;
+  color: #225c52;
+  font: inherit;
+  font-size: .88rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.account-password-toggle:hover { background: #eaf1ec; }
+
+.account-form > button {
   min-height: 2.75rem;
   border: 0;
   border-radius: .6rem;
@@ -77,8 +104,8 @@
   cursor: pointer;
 }
 
-.account-form button:hover { background: #184b42; }
-.account-form button:disabled { opacity: .65; cursor: wait; }
+.account-form > button:hover { background: #184b42; }
+.account-form > button:disabled { opacity: .65; cursor: wait; }
 .account-screen :focus-visible { outline: 2px solid #225c52; outline-offset: 3px; }
 .account-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .75rem; }
 .account-card [role="alert"] { color: #9a3027; }

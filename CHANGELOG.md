@@ -2,6 +2,15 @@
 
 按日期倒序摘录重要变更。日期取自 Git 提交记录，部署时间和线上验收另行记录。完整历史见 [GitHub main](https://github.com/DengXiaoLong0611/weboutsea_AItoolsWeb/commits/main/)。
 
+## 2026-12-21 · SEO 扩展、隐私埋点与性能优化
+
+- 区分首页与工作台页面元信息，为首页、礼物页、风格库、工作台及专题页补充 JSON-LD 结构化数据（`SoftwareApplication`/`Product`、`FAQPage`、`BreadcrumbList`）。
+- 新增隐私安全的 GA4 埋点模块与首次 UTM 留存（通过 `NEXT_PUBLIC_GA_MEASUREMENT_ID` 启用，白名单脱敏，不发送邮箱、文件名或私有令牌），覆盖进入、上传、选风格、生成、预览、看套餐、发起结账、下载与分享事件。
+- 优化 `proxy.ts`，对不携带 Supabase 登录 Cookie 的 `/en`、`/zh` 公开页跳过远程 `getUser()` 鉴权与 `no-store` 限制；保留已登录用户及敏感路由的严格隔离。
+- 合并 `WalletAccountLink` 与 `GenerationWallet` 的重复 `/api/generation-credits` 请求与 focus 监听，改为动态风格计数，并让“三步制作”与套餐价格在 SSR 首屏直接可见。
+- 将免费预览队列由串行改为最多 3 路并发执行，单张完成即展示且局部失败保留已成片。
+- 新增宠物纪念（`/memorial`）、人狗合照（`/dog-portrait`）、人猫合照（`/cat-portrait`）中英文 SEO 落地页并补齐首页互链，Sitemap 扩展至 14 个中英文网址。
+
 ## 2026-12-21 · 项目交接
 
 - 在 [AGENTS.md](AGENTS.md) 记录 ChatGPT 与本地 Codex 的分工、同步和交接方式。

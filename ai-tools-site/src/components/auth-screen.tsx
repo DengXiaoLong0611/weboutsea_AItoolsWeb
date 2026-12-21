@@ -26,7 +26,7 @@ async function AuthPageContent({ mode, searchParams }: { mode: string; searchPar
     "update-password": t("Set a new password", "设置新密码", "Crea una contraseña nueva", "Définissez un nouveau mot de passe"),
   };
   const configured = authConfig();
-  const google = mode === "login" && configured &&
+  const google = (mode === "login" || mode === "signup") && configured &&
     process.env.SUPABASE_GOOGLE_LOGIN_ENABLED === "true" && validSiteUrl(process.env.NEXT_PUBLIC_SITE_URL);
   if (mode === "update-password") {
     const client = await supabaseServer();
@@ -49,10 +49,14 @@ async function AuthPageContent({ mode, searchParams }: { mode: string; searchPar
         <input type="hidden" name="lang" value={language} />
         <button type="submit">
           <Image src="/google-g.svg" alt="" width={20} height={20} unoptimized />
-          {t("Continue with Google", "使用 Google 登录", "Continuar con Google", "Continuer avec Google")}
+          {mode === "signup"
+            ? t("Continue with Google", "使用 Google 注册", "Continuar con Google", "Continuer avec Google")
+            : t("Continue with Google", "使用 Google 登录", "Continuar con Google", "Continuer avec Google")}
         </button>
       </form>
-      <p className="account-login-divider">{t("or use email", "或用邮箱登录", "o usa tu correo", "ou utilisez votre e-mail")}</p>
+      <p className="account-login-divider">{mode === "signup"
+        ? t("or sign up with email", "或用邮箱注册", "o regístrate con tu correo", "ou inscrivez-vous par e-mail")
+        : t("or use email", "或用邮箱登录", "o usa tu correo", "ou utilisez votre e-mail")}</p>
     </>}
     {configured ? <AuthForm mode={mode} returnTo={returnTo} language={language} /> : <p role="status">{t("Account service is unavailable.", "账户服务暂不可用。", "El servicio de cuenta no está disponible.", "Le service de compte est indisponible.")}</p>}
     </section></div></main>;

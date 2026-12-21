@@ -43,7 +43,8 @@ export async function authenticate(mode: string, _previous: AuthState, data: For
   if (mode !== "forgot-password" && (!password || password.length > 128)) return { error: t("请输入密码，最多 128 个字符。", "Enter a password of up to 128 characters.", "Introduce una contraseña de hasta 128 caracteres.", "Saisissez un mot de passe de 128 caractères maximum.") };
   if (["signup", "update-password"].includes(mode)) {
     if (password.length < 6) return { error: t("密码至少需要 6 个字符。", "Use at least 6 characters.", "Usa al menos 6 caracteres.", "Utilisez au moins 6 caractères.") };
-    if (password !== data.get("confirmPassword")) return { error: t("两次输入的密码不一致。", "The passwords do not match.", "Las contraseñas no coinciden.", "Les mots de passe ne correspondent pas.") };
+    const confirmPassword = data.get("confirmPassword");
+    if (confirmPassword !== null && password !== confirmPassword) return { error: t("两次输入的密码不一致。", "The passwords do not match.", "Las contraseñas no coinciden.", "Les mots de passe ne correspondent pas.") };
   }
   try {
     if (mode === "login") {

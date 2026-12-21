@@ -29,7 +29,6 @@ function signupForm() {
   const form = new FormData();
   form.set('email', 'test@example.com');
   form.set('password', 'test-password-123');
-  form.set('confirmPassword', 'test-password-123');
   return form;
 }
 test('French signup preserves the locale and a safe account return in the email callback', async () => {
@@ -82,13 +81,13 @@ test('password reset remains an email flow when signup auto-confirm is supported
   assert.match(result.message, /密码重置邮件/);
 });
 
-test('signup accepts six characters and rejects five before Supabase call', async () => {
+test('signup accepts six characters without confirmPassword and rejects five before Supabase call', async () => {
   let calls = 0;
   const authenticate = loadAction({ signUp: async () => { calls++; return { data: { session: null }, error: null }; } });
   const form = signupForm();
-  form.set('password', 'abc123'); form.set('confirmPassword', 'abc123');
+  form.set('password', 'abc123');
   assert.ok((await authenticate('signup', {}, form)).message);
-  form.set('password', 'abc12'); form.set('confirmPassword', 'abc12');
+  form.set('password', 'abc12');
   assert.match((await authenticate('signup', {}, form)).error, /6/);
   assert.equal(calls, 1);
 });

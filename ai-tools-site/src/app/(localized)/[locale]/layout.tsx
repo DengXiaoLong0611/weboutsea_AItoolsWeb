@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { notFound } from "next/navigation";
 import { isLocale } from "@/lib/i18n";
 import { validSiteUrl } from "@/lib/supabase/policy";
+import { AnalyticsScript } from "@/components/analytics-script";
 import "../../globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
@@ -32,6 +33,9 @@ export default async function Layout({ children, params }: { children: React.Rea
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   return <html lang={locale === "zh" ? "zh-CN" : "en"} className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
-    <body className="min-h-full flex flex-col">{children}</body>
+    <body className="min-h-full flex flex-col">
+      <AnalyticsScript />
+      {children}
+    </body>
   </html>;
 }

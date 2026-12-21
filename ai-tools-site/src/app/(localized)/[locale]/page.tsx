@@ -1,7 +1,10 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import PetPortrait from "@/components/pet-portrait";
+import { JsonLd } from "@/components/json-ld";
+import portraitHelp from "@/components/portrait-help";
 import { isLocale } from "@/lib/i18n";
+import { buildHomeSchemas } from "@/lib/seo-schema";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
@@ -22,5 +25,11 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 export default async function Page({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-  return <PetPortrait locale={locale} home />;
+  const [, , , , , ...faqs] = portraitHelp[locale];
+  return (
+    <>
+      <JsonLd data={buildHomeSchemas(locale, faqs)} />
+      <PetPortrait locale={locale} home />
+    </>
+  );
 }

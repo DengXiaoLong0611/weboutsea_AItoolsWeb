@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } fro
 import { copy, studioCopy, portraitResultCopy, type PortraitLanguage } from '@/lib/pet-portrait/copy';
 import { priceInCents, sceneIds, scenes, sceneName, portraitRequestLimit, previewQueue, previewLimit, referenceRoles, type PortraitCategory, type PortraitSubjects, type Scene } from '@/lib/pet-portrait/catalog';
 import { restorePortraitDraft } from '@/lib/pet-portrait/workflow';
+import { estimateParallelProgress, runConcurrentBatch } from '@/lib/pet-portrait/batch-runner';
 import { isPortraitHeic, portraitPhotoAccept, portraitUploadLimits, validatePortraitPhoto } from '@/lib/pet-portrait/upload';
 import './pet-portrait.css';
 import PortraitRounds from './portrait-rounds';
@@ -13,6 +14,7 @@ import { GenerationWallet, WalletAccountLink } from './generation-wallet';
 import { PortraitPlans, PortraitPrice } from './portrait-price';
 import portraitHelp from './portrait-help';
 import { SupportContacts } from './support-contacts';
+import { trackEvent } from '@/lib/analytics/events';
 
 const api = '/api/pet-portrait';
 const languages = { en: 'English', zh: '简体中文', es: 'Español', fr: 'Français' };
@@ -117,6 +119,8 @@ export default function PetPortrait({ locale, mode = 'main', home = false }: { l
   const languageQuery = language === 'es' || language === 'fr' ? `?lang=${language}` : '';
   const name = (scene: Scene) => sceneName(scene, language);
   const needsPerson = subjects === 'person-pet';
+  const personPetCount = sceneIds.filter(id => scenes[id].subjects === 'person-pet').length;
+  const petOnlyCount = sceneIds.filter(id => scenes[id].subjects === 'pet-only').length;
   const visibleScenes = sceneIds.filter(id => scenes[id].subjects === subjects &&
     (category === 'all' || scenes[id].category === category) && (!gallery?.creditMode || !gallery.scenes.includes(id)));
   const selectedLook = visibleScenes.includes(first) ? first : visibleScenes[0];
@@ -269,6 +273,7 @@ export default function PetPortrait({ locale, mode = 'main', home = false }: { l
       if (photoSelection.current[role] !== selection) return;
       setFile(prepared.file);
       setPreview(URL.createObjectURL(prepared.file));
+      trackEvent(role === 'person' ? 'upload_person' : 'upload_pet', { locale, language, subjects });
       const { small } = prepared;
       if (small < portraitUploadLimits.recommendedPixels) {
         setPhotoWarnings(current => ({ ...current, [role]: t.lowResolution }));
@@ -292,8 +297,10 @@ export default function PetPortrait({ locale, mode = 'main', home = false }: { l
     try {
       await navigator.clipboard.writeText(url.href);
       setShareFeedback({ manualUrl: '' });
+      trackEvent('share', { locale, language, surface: home ? 'home' : 'studio' });
     } catch {
       setShareFeedback({ manualUrl: url.href });
+      trackEvent('share', { locale, language, surface: home ? 'home' : 'studio' });
     }
   }
 
@@ -347,12 +354,12 @@ export default function PetPortrait({ locale, mode = 'main', home = false }: { l
     setStarted(startTime);
     setBatch({ total: queue.length, ready: 0, stepStarted: 0 });
     setProgressStage('preparing');
+    trackEvent('generate_start', { locale, language, scene: selectedLook, subjects, count: queue.length });
     try {
       const person = needsPerson ? personFile : undefined;
       const pet = petFile;
-      for (const scene of queue) {
-        setProgressStage('uploading');
-        setBatch(current => ({ ...current, stepStarted: Math.floor((Date.now() - startTime) / 1000) }));
+      const outcomes = await runConcurrentBatch(queue, async scene => {
+        setProgressStage(current => current === 'processing' ? current : 'uploading');
         const payload = new FormData();
         if (referenceRoles(scene).includes('person') && person) payload.append('person', person, 'person.jpg');
         payload.append('pet', pet, 'pet.jpg');
@@ -368,27 +375,37 @@ export default function PetPortrait({ locale, mode = 'main', home = false }: { l
             signal: AbortSignal.timeout(30_000),
           },
         );
-        setProgressStage(job.status === 'completed' || job.status === 'failed' ? 'loading' : job.status);
+        setProgressStage(current => current === 'processing' ? current : (job.status === 'completed' || job.status === 'failed' ? 'loading' : job.status));
         setMonitoring(true);
         const completed = await pollJob(job.id);
         if (completed.status === 'failed') {
           if (completed.canRetry) setFailedJobId(completed.id);
-          throw new Error(portraitFailure(completed));
+          const reason = portraitFailure(completed);
+          trackEvent('generate_failed', { locale, language, scene, reason });
+          throw new Error(reason);
         }
+        trackEvent('generate_success', { locale, language, scene, subjects });
         setBatch(current => ({ ...current, ready: current.ready + 1 }));
         setGallery(current => current && {
           ...current,
           scenes: current.scenes.includes(scene) ? current.scenes : [...current.scenes, scene],
         });
         if (scene === selectedLook && !gallery.paid.includes(scene)) setSelected([scene]);
+      }, 3);
+      const firstFailure = outcomes.find(outcome => !outcome.ok);
+      if (outcomes.some(outcome => outcome.ok)) {
+        requestAnimationFrame(() => document.getElementById('portrait-results')?.scrollIntoView());
       }
-      requestAnimationFrame(() => document.getElementById('portrait-results')?.scrollIntoView());
+      if (firstFailure && !firstFailure.ok) {
+        throw firstFailure.error;
+      }
       if (gallery.creditMode) {
         try { setGallery(await request<Gallery>(api, { cache: 'no-store' })); }
         catch { /* Keep the completed portrait visible while permissions refresh. */ }
       }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'generation');
+      const reason = cause instanceof Error ? cause.message : 'generation';
+      setError(reason);
       // Recover completed previews if the client timed out after storage succeeded.
       try { setGallery(await request<Gallery>(api)); } catch { /* Keep the previews already displayed. */ }
     } finally {
@@ -435,6 +452,7 @@ export default function PetPortrait({ locale, mode = 'main', home = false }: { l
   function open(scene: Scene, print = false) {
     setPrintReady(false);
     setModal({ scene, print });
+    trackEvent('preview_view', { locale, language, scene, surface: print ? 'print' : 'modal' });
   }
 
   async function manageRecovery(revoke = false) {
@@ -513,9 +531,7 @@ export default function PetPortrait({ locale, mode = 'main', home = false }: { l
     : jobs.some(job => job.status === 'uploading') ? 'uploading'
     : 'loading';
   const batchComplete = batch.total > 0 && batch.ready === batch.total;
-  const estimate = batch.total > 0
-    ? Math.floor((batch.ready + (batchComplete ? 0 : Math.min(.9, Math.max(0, elapsed - batch.stepStarted) / 32))) * 100 / batch.total)
-    : undefined;
+  const estimate = estimateParallelProgress(batch.total, batch.ready, elapsed - batch.stepStarted);
   const freeMessage = language === 'zh' ? '本相册可免费生成最多三张带水印预览。' : language === 'es' ? 'Hasta tres vistas previas gratuitas con marca de agua.' : language === 'fr' ? 'Jusqu’à trois aperçus gratuits avec filigrane.' : 'Up to three free watermarked previews per gallery.';
   const creditErrors: Record<string, string> = language === 'zh' ? {
     creditsLogin: '请登录后选择原片。', creditsRequired: '请先选择原片套餐。',
@@ -537,8 +553,13 @@ export default function PetPortrait({ locale, mode = 'main', home = false }: { l
       <Link className="portrait-brand" href={`/${locale}${languageQuery}`}>Pet With Me</Link>
       <nav className="portrait-nav-links" aria-label={language === 'zh' ? '主导航' : 'Main navigation'}>
         <Link href={`/${locale}/tools/pet-portrait/looks${languageQuery}`}>{t.looksNav}</Link>
+        <Link href={`/${locale}/gift`}>{t.giftNav}</Link>
         <Link href={home ? '#how' : `/${locale}/tools/pet-portrait${languageQuery}#how`}>{t.how}</Link>
-        <Link className="portrait-nav-cta" href={home ? '#studio' : `/${locale}/tools/pet-portrait${languageQuery}#studio`}>{t.createNav}</Link>
+        <Link
+          className="portrait-nav-cta"
+          href={home ? '#studio' : `/${locale}/tools/pet-portrait${languageQuery}#studio`}
+          onClick={() => trackEvent('click_create', { locale, language, surface: 'nav' })}
+        >{t.createNav}</Link>
       </nav>
       <div className="portrait-nav-tools"><WalletAccountLink locale={locale} language={language} generating={processing || !!unlocking} showLogin={home} />
       <select aria-label="Language" value={language} onChange={event => changeLanguage(event.target.value as PortraitLanguage)}>
@@ -556,14 +577,14 @@ export default function PetPortrait({ locale, mode = 'main', home = false }: { l
         <h1>{t.title}</h1>
         <p>{t.description}</p>
         <div className="portrait-hero-actions">
-          <a className="portrait-button" href="#studio">{t.start}</a>
+          <a className="portrait-button" href="#studio" onClick={() => trackEvent('click_create', { locale, language, surface: 'hero' })}>{t.start}</a>
           <button type="button" className="portrait-button secondary" onClick={() => void copyShareLink()}>{t.copyLink}</button>
         </div>
         <div role="status">
           {shareFeedback && <small>{shareFeedback.manualUrl ? t.copyManually : t.linkCopied}</small>}
         </div>
         {shareFeedback?.manualUrl && <input className="portrait-share-url" aria-label={t.copyLink} readOnly value={shareFeedback.manualUrl} onFocus={event => event.target.select()} />}
-        {gallery?.creditMode ? <PortraitPrice language={language} /> : gallery && <small>{t.free}</small>}
+        {gallery?.creditMode === false ? <small>{t.free}</small> : <PortraitPrice language={language} />}
       </div>
       <div className="portrait-example" role="group" aria-label={t.exampleFlow}>
         <div className="portrait-example-inputs">
@@ -593,9 +614,9 @@ export default function PetPortrait({ locale, mode = 'main', home = false }: { l
           es: '¿Echas de menos a tu mascota? Crea un retrato con una de sus fotos favoritas, aunque nunca os hayáis hecho una foto juntos.',
           fr: 'Votre animal vous manque ? Créez un portrait souvenir à partir d’une photo que vous aimez, même si vous n’avez jamais posé ensemble.',
         }[language]}</p>}
-    {mode === 'main' && <section className="portrait-how" id="how"><h2>{t.how}</h2><ol>{(gallery?.creditMode
-      ? { zh: ['选择风格', '上传照片并生成肖像', '在私人相册查看作品'], en: ['Choose a look', 'Add photos and create a portrait', 'View it in your private gallery'], es: ['Elige un estilo', 'Sube tus fotos y genera un retrato', 'Consulta tu galería privada'], fr: ['Choisissez un style', 'Ajoutez vos photos et créez un portrait', 'Retrouvez-le dans votre galerie privée'] }[language]
-      : gallery ? t.steps : []).map(step => <li key={step}>{step}</li>)}</ol></section>}
+    {mode === 'main' && <section className="portrait-how" id="how"><h2>{t.how}</h2><ol>{(gallery?.creditMode === false
+      ? t.steps
+      : { zh: ['选择风格', '上传照片并生成肖像', '在私人相册查看作品'], en: ['Choose a look', 'Add photos and create a portrait', 'View it in your private gallery'], es: ['Elige un estilo', 'Sube tus fotos y genera un retrato', 'Consulta tu galería privada'], fr: ['Choisissez un style', 'Ajoutez vos photos et créez un portrait', 'Retrouvez-le dans votre galerie privée'] }[language]).map(step => <li key={step}>{step}</li>)}</ol></section>}
     <section className="portrait-studio" id="studio">
 
       {trialUsed && !gallery?.scenes.length && !processing && <p role="status">{language === 'zh' ? '本相册的免费预览额度已用完。' : 'This gallery has used its free previews.'}</p>}
@@ -604,8 +625,8 @@ export default function PetPortrait({ locale, mode = 'main', home = false }: { l
         <fieldset disabled={processing || !draftReady || !canStart}>
           <div className="portrait-filters">
             <label>{t.subjectsLabel}<select value={subjects} onChange={event => changeFilters(event.target.value as PortraitSubjects, category)}>
-              <option value="person-pet">{t.personPetLabel} · 90</option>
-              <option value="pet-only">{t.petOnlyLabel} · 25</option>
+              <option value="person-pet">{t.personPetLabel} · {personPetCount}</option>
+              <option value="pet-only">{t.petOnlyLabel} · {petOnlyCount}</option>
             </select></label>
             <label>{t.categoryLabel}<select value={category} onChange={event => changeFilters(subjects, event.target.value as PortraitCategory | 'all')}>
               {(['all', 'studio', 'cozy', 'outdoors', 'playful'] as const).map(id => <option key={id} value={id}>{t.categories[id]}</option>)}
@@ -615,7 +636,7 @@ export default function PetPortrait({ locale, mode = 'main', home = false }: { l
             <legend>{studio.chooseLook}</legend>
             <div className="portrait-look-cards">
               {lookCards.map(scene => <label className="portrait-look-card" key={scene}>
-                <input type="radio" name="portrait-look" checked={selectedLook === scene} onChange={() => setFirst(scene)} />
+                <input type="radio" name="portrait-look" checked={selectedLook === scene} onChange={() => { setFirst(scene); trackEvent('select_style', { locale, language, scene, subjects, category: scenes[scene].category }); }} />
                 <Image src={`/tools/pet-portrait/scenes/${scene}.webp`} alt="" width={256} height={320}
                   sizes="(max-width: 540px) 44vw, 260px" />
                 <span>{name(scene)}</span>
@@ -739,7 +760,7 @@ export default function PetPortrait({ locale, mode = 'main', home = false }: { l
                 {unlockIssue.reason === 'creditsRequired' && <a href="#portrait-plans" className="portrait-button">{{zh:'选择套餐',en:'Choose a package',fr:'Choisir une formule',es:'Elegir paquete'}[language]}</a>}
               </div>}
             </div> : <label><input type="checkbox" checked={selected.includes(scene)} onChange={() => toggle(scene)} /> {t.keep}</label>
-              : <><span>{t.paid}</span><a href={imageUrl('download', scene)}>{t.download}</a><button type="button" onClick={() => open(scene, true)}>{t.print}</button><Link href={`/${locale}/tools/hand-drawn-photo/?portrait=${scene}`}>{language === 'zh' ? '做成手绘' : 'Make an illustration'}</Link><Link href={`/${locale}/tools/pet-photo/?portrait=${scene}`}>{language === 'zh' ? '制作相框 / PDF' : 'Create a frame / PDF'}</Link></>}
+              : <><span>{t.paid}</span><a href={imageUrl('download', scene)} onClick={() => trackEvent('download_image', { locale, language, scene })}>{t.download}</a><button type="button" onClick={() => open(scene, true)}>{t.print}</button><Link href={`/${locale}/tools/hand-drawn-photo/?portrait=${scene}`}>{language === 'zh' ? '做成手绘' : 'Make an illustration'}</Link><Link href={`/${locale}/tools/pet-photo/?portrait=${scene}`}>{language === 'zh' ? '制作相框 / PDF' : 'Create a frame / PDF'}</Link></>}
           </article>)}
         </div>
         {!gallery.creditMode && !guest && gallery.scenes.some(canPick) && <div className="portrait-order">
@@ -753,12 +774,19 @@ export default function PetPortrait({ locale, mode = 'main', home = false }: { l
         </div>}
       </div>}
     </section>
-    {gallery?.creditMode && (gallery.signedIn
+    {gallery?.creditMode !== false && (gallery?.signedIn
       ? <GenerationWallet locale={locale} language={language} generating={processing || !!unlocking} />
       : <PortraitPlans language={language} />)}
     <PortraitRounds locale={locale} ready={!!gallery && !guest} complete={(gallery?.scenes.length ?? 0) >= previewLimit} busy={processing || checkoutBusy} creditMode={gallery?.creditMode} />
-    <section className="portrait-keepsakes"><h2>{language === 'zh' ? '把陪伴继续珍藏' : 'Make a little more of the moment'}</h2><p>{language === 'zh' ? '购买的合照可以继续做手绘或相框；也可以直接上传自己的照片，独立使用这些服务。' : 'Use your purchased portrait, or upload your own photo to either service.'}</p>
-      <div className="portrait-order-buttons"><Link className="portrait-button secondary" href={`/${locale}/tools/hand-drawn-photo/`}>{language === 'zh' ? '宠物 AI 手绘' : 'AI hand-drawn artwork'}</Link><Link className="portrait-button secondary" href={`/${locale}/tools/pet-photo/`}>{language === 'zh' ? '相框与相册 / PDF' : 'Frames & albums / PDF'}</Link></div>
+    <section className="portrait-keepsakes"><h2>{language === 'zh' ? '把陪伴继续珍藏' : 'Make a little more of the moment'}</h2><p>{language === 'zh' ? '购买的合照可以继续做手绘或相框；也可以按场景快速进入送礼、宠物纪念、人狗或人猫合照专题。' : 'Use your purchased portrait for artwork or frames, or explore dedicated pages for gifts, memorials, dogs, and cats.'}</p>
+      <div className="portrait-order-buttons">
+        <Link className="portrait-button secondary" href={`/${locale}/tools/hand-drawn-photo/`}>{language === 'zh' ? '宠物 AI 手绘' : 'AI hand-drawn artwork'}</Link>
+        <Link className="portrait-button secondary" href={`/${locale}/tools/pet-photo/`}>{language === 'zh' ? '相框与相册 / PDF' : 'Frames & albums / PDF'}</Link>
+        <Link className="portrait-button secondary" href={`/${locale}/gift`}>{language === 'zh' ? '送爸妈的合照礼物' : 'Gift for parents'}</Link>
+        <Link className="portrait-button secondary" href={`/${locale}/memorial`}>{language === 'zh' ? '宠物纪念合照' : 'Pet memorial'}</Link>
+        <Link className="portrait-button secondary" href={`/${locale}/dog-portrait`}>{language === 'zh' ? '人狗合照' : 'Dog & owner'}</Link>
+        <Link className="portrait-button secondary" href={`/${locale}/cat-portrait`}>{language === 'zh' ? '人猫合照' : 'Cat & owner'}</Link>
+      </div>
     </section>
     {mode === 'main' && <section className="portrait-faq" id="faq" aria-labelledby="portrait-faq-title">
       <h2 id="portrait-faq-title">{faqTitle}</h2>

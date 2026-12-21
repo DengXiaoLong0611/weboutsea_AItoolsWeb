@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { accountLanguage, accountRoute, accountText } from '@/lib/account-language';
+import { trackEvent } from '@/lib/analytics/events';
 import { planKeys, portraitPlans, type Plan } from '@/lib/creem/offer';
 import './portrait-price.css';
 
@@ -25,6 +26,21 @@ export function PortraitPlans({language, pending, disabled, onBuy}: Props) {
   const t = accountText(lang);
   const [active,setActive] = useState<Plan[]>();
   const [attempt,setAttempt] = useState(0);
+  const sectionRef = useRef<HTMLElement>(null);
+  const pricingTracked = useRef(false);
+  useEffect(() => {
+    const element = sectionRef.current;
+    if (!element || pricingTracked.current || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting) && !pricingTracked.current) {
+        pricingTracked.current = true;
+        trackEvent('view_pricing', { language: lang, surface: onBuy ? 'wallet' : 'public' });
+        observer.disconnect();
+      }
+    }, { threshold: 0.25 });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [lang, onBuy]);
   useEffect(() => {
     const controller = new AbortController();
     fetch('/api/credit-offer', {signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)])})
@@ -46,7 +62,7 @@ export function PortraitPlans({language, pending, disabled, onBuy}: Props) {
     favorite: t('Favorite Collection','挚爱合影','Colección favorita','Collection préférée'),
     keepsake: t('Keepsake Collection','珍藏相册','Colección de recuerdos','Collection souvenir'),
   };
-  return <section className="portrait-packages" id="portrait-plans">
+  return <section ref={sectionRef} className="portrait-packages" id="portrait-plans">
     <h2>{t('Keep the portraits you love','只为喜欢的合照付费','Elige tus retratos favoritos','Gardez vos portraits préférés')}</h2>
     <p>{t('One-time purchase · HD originals without watermarks · Free repeat downloads and digital frames',
       '一次性购买 · 高清无水印原片 · 免费重复下载和数字相框',
@@ -64,7 +80,7 @@ export function PortraitPlans({language, pending, disabled, onBuy}: Props) {
       const login = accountRoute('/auth/login',lang,studio + query + '#' + anchor);
       return <article id={anchor} className={featured ? 'plan-featured' : ''} key={key}>
         <header>{titles[key]} {featured && <small>{t('Recommended','推荐','Recomendado','Conseillé')}</small>}</header>
-        <strong>{ready ? price : '—'}</strong>
+        <strong>{active === undefined || ready ? price : '—'}</strong>
         <span>{t(`${photos} HD ${photos===1?'portrait':'portraits'}`,`${photos} 张高清原片`,`${photos} retrato(s) HD`,`${photos} portrait(s) HD`)}</span>
         <span>{t(`${redos} free ${redos===1?'redo':'redos'} via support`,`含 ${redos} 次客服免费重做`,`${redos} retoques gratis por soporte`,`${redos} retouches offertes via le support`)}</span>
         {onBuy ? <button type="button" disabled={!ready || disabled || !!pending} aria-busy={pending===key} onClick={() => onBuy(key)}>
