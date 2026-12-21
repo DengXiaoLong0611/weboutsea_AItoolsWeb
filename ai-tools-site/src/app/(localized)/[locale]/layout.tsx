@@ -22,6 +22,15 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     description: locale === "en"
       ? "Create portraits of you and your pet, hand-drawn illustrations and digital photo keepsakes."
       : "制作人宠融合肖像、宠物手绘与数字相框相册。",
+    icons: {
+      icon: [
+        { url: "/icon-96.png", sizes: "96x96", type: "image/png" },
+        { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+        { url: "/favicon.ico", sizes: "any" },
+      ],
+      shortcut: "/favicon.ico",
+      apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+    },
     alternates: {
       canonical: `/${locale}`,
       languages: { en: "/en", "zh-CN": "/zh", "x-default": "/en" },
