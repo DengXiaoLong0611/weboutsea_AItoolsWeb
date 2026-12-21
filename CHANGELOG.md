@@ -2,6 +2,11 @@
 
 按日期倒序摘录重要变更。日期取自 Git 提交记录，部署时间和线上验收另行记录。完整历史见 [GitHub main](https://github.com/DengXiaoLong0611/weboutsea_AItoolsWeb/commits/main/)。
 
+## 2026-12-21 · 沉淀跨项目复用技能（SEO / 埋点 / 图标 / 性能架构）
+
+- 新增 `.agents/skills/seo-analytics-performance/SKILL.md`，沉淀多页 SEO 与防孤岛、固定 URL 高分辨率 RGBA 图标、Cloudflare DNS + GSC 索引、隐私安全 GA4 + UTM 埋点、`proxy.ts` 公开页边缘缓存、RSC 动静分离、请求去重与并发 AI 生成的跨项目复用规范。
+- 更新 `web-launch` 总入口、[google-search-appearance.md](.agents/skills/web-launch/references/google-search-appearance.md) 与 `ai-tools-site/AGENTS.md` 索引。
+
 ## 2026-12-21 · 肖像组件 RSC 拆分与旧结账清理
 
 - 将 `pet-portrait.tsx` 从 816 行单文件客户端组件拆分为纯 Server Component 营销外壳 + 轻量客户端 `pet-portrait-chrome.tsx` + 核心工作台 `pet-portrait-studio.tsx`。

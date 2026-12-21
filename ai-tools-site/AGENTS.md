@@ -6,7 +6,7 @@
 
 ## 仓库 Skills
 
-按任务读取 [Vercel 发布](../.agents/skills/deploying-pet-with-me/SKILL.md)、[Supabase 认证和肖像任务](../.agents/skills/maintaining-supabase-portraits/SKILL.md)、[Creem 支付与点数](../.agents/skills/operating-creem-checkout/SKILL.md) 或 [响应式体验与试用转化](../.agents/skills/designing-portrait-conversion/SKILL.md)。
+按任务读取 [Vercel 发布](../.agents/skills/deploying-pet-with-me/SKILL.md)、[Supabase 认证和肖像任务](../.agents/skills/maintaining-supabase-portraits/SKILL.md)、[Creem 支付与点数](../.agents/skills/operating-creem-checkout/SKILL.md)、[响应式体验与试用转化](../.agents/skills/designing-portrait-conversion/SKILL.md) 或 [SEO、埋点与性能复用指南](../.agents/skills/seo-analytics-performance/SKILL.md)。
 
 统一从 [上线总入口](../.agents/skills/web-launch/SKILL.md) 选择流程；AI 内容审核、钱包扣点与复审证据见 [AI 审核与点数](../.agents/skills/creem-ai-generation/SKILL.md)。
 

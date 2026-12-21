@@ -26,7 +26,7 @@ description: 为面向海外客户的 Web 产品规划和验证从代码到上�
 
 预览环境独立分配测试数据与密钥。检查实际页面和 API 使用的用户、环境及资源标识，防止测试数据看似成功却落到错误的钱包或数据库。每个阶段用至少一个可观察的结果确认完成。
 
-同包技能可独立使用。部署与数据库用 [部署](../deploying-pet-with-me/SKILL.md) 与 [认证和任务](../maintaining-supabase-portraits/SKILL.md)，商品和复审用 [Creem 支付](../operating-creem-checkout/SKILL.md)，AI 图像或视频审核及点数用 [AI 审核与点数](../creem-ai-generation/SKILL.md)。工作环境的安装、登录和 MCP 见 [工作站速查](references/workstation.md)。
+同包技能可独立使用。部署与数据库用 [部署](../deploying-pet-with-me/SKILL.md) 与 [认证和任务](../maintaining-supabase-portraits/SKILL.md)，商品和复审用 [Creem 支付](../operating-creem-checkout/SKILL.md)，AI 图像或视频审核及点数用 [AI 审核与点数](../creem-ai-generation/SKILL.md)，SEO 索引、GA4 埋点、高分图标、边缘缓存与 RSC 性能优化用 [SEO、埋点与性能](../seo-analytics-performance/SKILL.md)。工作环境的安装、登录和 MCP 见 [工作站速查](references/workstation.md)。
 
 ## FAQ 与首次体验
 
