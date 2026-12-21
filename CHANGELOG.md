@@ -2,6 +2,11 @@
 
 按日期倒序摘录重要变更。日期取自 Git 提交记录，部署时间和线上验收另行记录。完整历史见 [GitHub main](https://github.com/DengXiaoLong0611/weboutsea_AItoolsWeb/commits/main/)。
 
+## 2026-12-21 · 肖像组件 RSC 拆分与旧结账清理
+
+- 将 `pet-portrait.tsx` 从 816 行单文件客户端组件拆分为纯 Server Component 营销外壳 + 轻量客户端 `pet-portrait-chrome.tsx` + 核心工作台 `pet-portrait-studio.tsx`。
+- 清理前端 `pet-portrait-studio.tsx` 与 `portrait-rounds.tsx` 中的旧版 `$13/$20/$23` 单张结账及 `US$5` 预览轮次结账分支（后端保留历史订单校验兼容）。
+
 ## 2026-12-21 · SEO 扩展、隐私埋点与性能优化
 
 - 区分首页与工作台页面元信息，为首页、礼物页、风格库、工作台及专题页补充 JSON-LD 结构化数据（`SoftwareApplication`/`Product`、`FAQPage`、`BreadcrumbList`）。
