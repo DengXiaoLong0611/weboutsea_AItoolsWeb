@@ -1,11 +1,11 @@
-# AI 工具网站
+# WEB 出海 · Pet With Me
 
-面向 AI 出海业务的工具、案例与服务展示站。当前包含双语展示首页、工具目录、浏览器本地照片排版工具、手绘案例预览、Supabase 身份认证，以及公开的 API 与提示词收藏页。新增 DeepSeek 单模型流式聊天界面及服务端代理（已完成真实上游调用，登录后网页全流程待验收）。百炼图像编辑调用模块与本地测试脚本已实现，但尚未接入网页生成按钮；没有支付、订单、额度或生成任务后台。
+当前主产品是人宠合照工具，支持水印预览和 Creem 套餐购买流程。新会话请从协作规范开始，旧工具说明保留供参考。
+
+[协作规范](AGENTS.md) · [项目背景](PROJECT.md) · [开发计划](ROADMAP.md) · [营销策略](MARKETING.md) · [更新记录](CHANGELOG.md)
 
 ## 项目结构
 
-- `PRODUCT.md`：目标用户、定位及内容原则。
-- `DESIGN.md`：设计方向与模块结构。
 - `ai-tools-site/`：Next.js 16、React 19、TypeScript、Tailwind CSS 4 应用。
 - `ai-tools-site/src/data/site-content.ts`：中英文文案、工具、案例、服务与邮箱配置。
 - `ai-tools-site/public/tools/pet-photo/`：浏览器本地照片排版、PNG 导出与演示素材。
