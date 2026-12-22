@@ -26,6 +26,9 @@ export const metadata: Metadata = {
     shortcut: "/favicon.ico",
     apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   },
+  other: {
+    "p:domain_verify": "6052a318d02f421f5f24e943873de7eb",
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

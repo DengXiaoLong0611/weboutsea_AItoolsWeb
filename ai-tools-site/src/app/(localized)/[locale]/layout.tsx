@@ -35,6 +35,9 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
       canonical: `/${locale}`,
       languages: { en: "/en", "zh-CN": "/zh", "x-default": "/en" },
     },
+    other: {
+      "p:domain_verify": "6052a318d02f421f5f24e943873de7eb",
+    },
   };
 }
 
